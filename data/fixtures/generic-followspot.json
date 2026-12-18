@@ -1,0 +1,172 @@
+{
+  "manufacturer": "LUMEN Originals",
+  "name": "Generic LED Followspot",
+  "shortName": "Followspot",
+  "categories": [
+    "Other"
+  ],
+  "meta": {
+    "authors": [
+      "LUMEN contributors"
+    ],
+    "createDate": "2026-12-16",
+    "lastModifyDate": "2026-12-16"
+  },
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "provenance": {
+    "source": "LUMEN original generic definitions",
+    "license": "CC0-1.0",
+    "revision": "1.0",
+    "original": true
+  },
+  "comment": "Original generic definition authored for LUMEN; not copied from any manufacturer or fixture library. Physical values are representative of the fixture class, not a specific product.",
+  "physical": {
+    "dimensions": [
+      320,
+      780,
+      340
+    ],
+    "weight": 18.0,
+    "power": 600,
+    "DMXconnector": "5-pin",
+    "bulb": {
+      "type": "LED",
+      "lumens": 20000,
+      "colorTemperature": 5600
+    },
+    "lens": {
+      "name": "Generic optic",
+      "degreesMinMax": [
+        7,
+        13
+      ]
+    }
+  },
+  "availableChannels": {
+    "Dimmer": {
+      "capability": {
+        "type": "Intensity",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Iris": {
+      "capability": {
+        "type": "Iris"
+      }
+    },
+    "Focus": {
+      "capability": {
+        "type": "Focus",
+        "distanceStart": "1m",
+        "distanceEnd": "30m"
+      }
+    },
+    "Zoom": {
+      "capability": {
+        "type": "Zoom",
+        "angleStart": "7deg",
+        "angleEnd": "13deg"
+      }
+    },
+    "Color Temperature": {
+      "capability": {
+        "type": "ColorTemperature",
+        "colorTemperatureStart": "3200K",
+        "colorTemperatureEnd": "6500K"
+      }
+    },
+    "Color Wheel": {
+      "capabilities": [
+        {
+          "type": "WheelSlot",
+          "dmxRange": [
+            0,
+            41
+          ],
+          "wheel": "Color",
+          "slotNumber": 1,
+          "comment": "Open"
+        },
+        {
+          "type": "WheelSlot",
+          "dmxRange": [
+            42,
+            83
+          ],
+          "wheel": "Color",
+          "slotNumber": 2,
+          "comment": "Color slot 2"
+        },
+        {
+          "type": "WheelSlot",
+          "dmxRange": [
+            84,
+            125
+          ],
+          "wheel": "Color",
+          "slotNumber": 3,
+          "comment": "Color slot 3"
+        },
+        {
+          "type": "WheelSlot",
+          "dmxRange": [
+            126,
+            167
+          ],
+          "wheel": "Color",
+          "slotNumber": 4,
+          "comment": "Color slot 4"
+        },
+        {
+          "type": "WheelSlot",
+          "dmxRange": [
+            168,
+            209
+          ],
+          "wheel": "Color",
+          "slotNumber": 5,
+          "comment": "Color slot 5"
+        },
+        {
+          "type": "WheelSlot",
+          "dmxRange": [
+            210,
+            255
+          ],
+          "wheel": "Color",
+          "slotNumber": 6,
+          "comment": "Color slot 6"
+        }
+      ]
+    },
+    "Frost": {
+      "capability": {
+        "type": "Frost"
+      }
+    }
+  },
+  "modes": [
+    {
+      "name": "Dimmer 1ch",
+      "channels": [
+        "Dimmer"
+      ],
+      "shortName": "1ch"
+    },
+    {
+      "name": "Full 7ch",
+      "channels": [
+        "Dimmer",
+        "Iris",
+        "Focus",
+        "Zoom",
+        "Color Temperature",
+        "Color Wheel",
+        "Frost"
+      ],
+      "shortName": "7ch"
+    }
+  ]
+}

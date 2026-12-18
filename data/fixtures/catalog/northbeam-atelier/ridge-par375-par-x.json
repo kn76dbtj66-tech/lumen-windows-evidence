@@ -1,0 +1,492 @@
+{
+ "manufacturer": "Northbeam Atelier",
+ "name": "Ridge PAR375 Par X",
+ "shortName": "PAR375",
+ "categories": [
+  "Color Changer"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic led par definition generated parametrically for LUMEN; Northbeam Atelier is a fictional brand and this is not a real product. RGBL mixing. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   271,
+   348,
+   237
+  ],
+  "weight": 5.4,
+  "power": 117,
+  "DMXconnector": "3-pin",
+  "bulb": {
+   "type": "LED",
+   "lumens": 8550,
+   "colorTemperature": 6500
+  },
+  "lens": {
+   "name": "Generic optic",
+   "degreesMinMax": [
+    15,
+    40
+   ]
+  }
+ },
+ "availableChannels": {
+  "Dimmer": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Shutter": {
+   "capabilities": [
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      0,
+      15
+     ],
+     "shutterEffect": "Closed"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      16,
+      191
+     ],
+     "shutterEffect": "Strobe",
+     "speedStart": "0.5Hz",
+     "speedEnd": "20Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "shutterEffect": "Pulse",
+     "speedStart": "0.5Hz",
+     "speedEnd": "10Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "shutterEffect": "Open"
+    }
+   ]
+  },
+  "Red": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Red",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Green": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Green",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Blue": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Blue",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Lime": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Lime",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Color Macro": {
+   "capabilities": [
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      0,
+      10
+     ],
+     "comment": "No macro"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      11,
+      20
+     ],
+     "comment": "Colour macro 1"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      21,
+      31
+     ],
+     "comment": "Colour macro 2"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      32,
+      42
+     ],
+     "comment": "Colour macro 3"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      43,
+      52
+     ],
+     "comment": "Colour macro 4"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      53,
+      63
+     ],
+     "comment": "Colour macro 5"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      64,
+      74
+     ],
+     "comment": "Colour macro 6"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      75,
+      84
+     ],
+     "comment": "Colour macro 7"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      85,
+      95
+     ],
+     "comment": "Colour macro 8"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      96,
+      106
+     ],
+     "comment": "Colour macro 9"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      107,
+      116
+     ],
+     "comment": "Colour macro 10"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      117,
+      127
+     ],
+     "comment": "Colour macro 11"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      128,
+      138
+     ],
+     "comment": "Colour macro 12"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      139,
+      148
+     ],
+     "comment": "Colour macro 13"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      149,
+      159
+     ],
+     "comment": "Colour macro 14"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      160,
+      170
+     ],
+     "comment": "Colour macro 15"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      171,
+      180
+     ],
+     "comment": "Colour macro 16"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      181,
+      191
+     ],
+     "comment": "Colour macro 17"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      192,
+      202
+     ],
+     "comment": "Colour macro 18"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      203,
+      212
+     ],
+     "comment": "Colour macro 19"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      213,
+      223
+     ],
+     "comment": "Colour macro 20"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      224,
+      234
+     ],
+     "comment": "Colour macro 21"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      235,
+      244
+     ],
+     "comment": "Colour macro 22"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      245,
+      255
+     ],
+     "comment": "Colour macro 23"
+    }
+   ]
+  },
+  "Macro Speed": {
+   "capability": {
+    "type": "EffectSpeed",
+    "speedStart": "0.1Hz",
+    "speedEnd": "10Hz"
+   }
+  },
+  "Effect": {
+   "capability": {
+    "type": "Effect",
+    "effectName": "Built-in pixel effects"
+   }
+  },
+  "Effect Speed": {
+   "capability": {
+    "type": "EffectSpeed",
+    "speedStart": "0.1Hz",
+    "speedEnd": "12Hz"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  }
+ },
+ "modes": [
+  {
+   "name": "Colour 4ch",
+   "shortName": "4ch",
+   "channels": [
+    "Red",
+    "Green",
+    "Blue",
+    "Lime"
+   ]
+  },
+  {
+   "name": "Simple 5ch",
+   "shortName": "5ch",
+   "channels": [
+    "Dimmer",
+    "Red",
+    "Green",
+    "Blue",
+    "Lime"
+   ]
+  },
+  {
+   "name": "Standard 8ch",
+   "shortName": "8ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Red",
+    "Green",
+    "Blue",
+    "Lime",
+    "Color Macro",
+    "Macro Speed"
+   ]
+  },
+  {
+   "name": "Effects 8ch",
+   "shortName": "8ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Red",
+    "Green",
+    "Blue",
+    "Lime",
+    "Effect",
+    "Effect Speed"
+   ]
+  },
+  {
+   "name": "Touring 7ch",
+   "shortName": "7ch",
+   "channels": [
+    "Red",
+    "Green",
+    "Blue",
+    "Lime",
+    "Dimmer",
+    "Shutter",
+    "Color Macro"
+   ]
+  },
+  {
+   "name": "Full 11ch",
+   "shortName": "11ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Red",
+    "Green",
+    "Blue",
+    "Lime",
+    "Color Macro",
+    "Macro Speed",
+    "Effect",
+    "Effect Speed",
+    "Control"
+   ]
+  }
+ ]
+}

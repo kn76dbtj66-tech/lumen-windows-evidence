@@ -1,0 +1,613 @@
+{
+ "manufacturer": "Quillon Lighting",
+ "name": "Nova MTX568 Matrix Pro",
+ "shortName": "MTX568",
+ "categories": [
+  "Matrix"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic matrix panel definition generated parametrically for LUMEN; Quillon Lighting is a fictional brand and this is not a real product. RGBW mixing, 64 pixel cells. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   517,
+   486,
+   157
+  ],
+  "weight": 17.0,
+  "power": 771,
+  "DMXconnector": "3-pin",
+  "bulb": {
+   "type": "LED",
+   "lumens": 38190,
+   "colorTemperature": 5600
+  },
+  "lens": {
+   "name": "Generic optic",
+   "degreesMinMax": [
+    18,
+    18
+   ]
+  }
+ },
+ "availableChannels": {
+  "Dimmer": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   },
+   "fineChannelAliases": [
+    "Dimmer fine"
+   ]
+  },
+  "Shutter": {
+   "capabilities": [
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      0,
+      15
+     ],
+     "shutterEffect": "Closed"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      16,
+      191
+     ],
+     "shutterEffect": "Strobe",
+     "speedStart": "0.5Hz",
+     "speedEnd": "15Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "shutterEffect": "Pulse",
+     "speedStart": "0.5Hz",
+     "speedEnd": "7.5Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "shutterEffect": "Open"
+    }
+   ]
+  },
+  "Red": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Red",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Green": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Green",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Blue": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Blue",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "White": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "White",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Color Macro": {
+   "capabilities": [
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      0,
+      10
+     ],
+     "comment": "No macro"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      11,
+      20
+     ],
+     "comment": "Colour macro 1"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      21,
+      31
+     ],
+     "comment": "Colour macro 2"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      32,
+      42
+     ],
+     "comment": "Colour macro 3"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      43,
+      52
+     ],
+     "comment": "Colour macro 4"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      53,
+      63
+     ],
+     "comment": "Colour macro 5"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      64,
+      74
+     ],
+     "comment": "Colour macro 6"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      75,
+      84
+     ],
+     "comment": "Colour macro 7"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      85,
+      95
+     ],
+     "comment": "Colour macro 8"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      96,
+      106
+     ],
+     "comment": "Colour macro 9"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      107,
+      116
+     ],
+     "comment": "Colour macro 10"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      117,
+      127
+     ],
+     "comment": "Colour macro 11"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      128,
+      138
+     ],
+     "comment": "Colour macro 12"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      139,
+      148
+     ],
+     "comment": "Colour macro 13"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      149,
+      159
+     ],
+     "comment": "Colour macro 14"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      160,
+      170
+     ],
+     "comment": "Colour macro 15"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      171,
+      180
+     ],
+     "comment": "Colour macro 16"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      181,
+      191
+     ],
+     "comment": "Colour macro 17"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      192,
+      202
+     ],
+     "comment": "Colour macro 18"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      203,
+      212
+     ],
+     "comment": "Colour macro 19"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      213,
+      223
+     ],
+     "comment": "Colour macro 20"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      224,
+      234
+     ],
+     "comment": "Colour macro 21"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      235,
+      244
+     ],
+     "comment": "Colour macro 22"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      245,
+      255
+     ],
+     "comment": "Colour macro 23"
+    }
+   ]
+  },
+  "Macro Speed": {
+   "capability": {
+    "type": "EffectSpeed",
+    "speedStart": "0.1Hz",
+    "speedEnd": "10Hz"
+   }
+  },
+  "Effect": {
+   "capability": {
+    "type": "Effect",
+    "effectName": "Built-in pixel effects"
+   }
+  },
+  "Effect Speed": {
+   "capability": {
+    "type": "EffectSpeed",
+    "speedStart": "0.1Hz",
+    "speedEnd": "12Hz"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  }
+ },
+ "modes": [
+  {
+   "name": "Colour 4ch",
+   "shortName": "4ch",
+   "channels": [
+    "Red",
+    "Green",
+    "Blue",
+    "White"
+   ]
+  },
+  {
+   "name": "Simple 5ch",
+   "shortName": "5ch",
+   "channels": [
+    "Dimmer",
+    "Red",
+    "Green",
+    "Blue",
+    "White"
+   ]
+  },
+  {
+   "name": "Standard 8ch",
+   "shortName": "8ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Red",
+    "Green",
+    "Blue",
+    "White",
+    "Color Macro",
+    "Macro Speed"
+   ]
+  },
+  {
+   "name": "Pixel 256ch",
+   "shortName": "256ch",
+   "channels": [
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    }
+   ]
+  },
+  {
+   "name": "Pixel Master 260ch",
+   "shortName": "260ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    },
+    "Effect",
+    "Effect Speed"
+   ]
+  },
+  {
+   "name": "Pixel Grouped 257ch",
+   "shortName": "257ch",
+   "channels": [
+    "Dimmer",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perChannel"
+    }
+   ]
+  },
+  {
+   "name": "Full 11ch",
+   "shortName": "11ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Red",
+    "Green",
+    "Blue",
+    "White",
+    "Color Macro",
+    "Macro Speed",
+    "Effect",
+    "Effect Speed",
+    "Control"
+   ]
+  }
+ ],
+ "matrix": {
+  "pixelCount": [
+   8,
+   8,
+   1
+  ],
+  "pixelKeys": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24",
+   "25",
+   "26",
+   "27",
+   "28",
+   "29",
+   "30",
+   "31",
+   "32",
+   "33",
+   "34",
+   "35",
+   "36",
+   "37",
+   "38",
+   "39",
+   "40",
+   "41",
+   "42",
+   "43",
+   "44",
+   "45",
+   "46",
+   "47",
+   "48",
+   "49",
+   "50",
+   "51",
+   "52",
+   "53",
+   "54",
+   "55",
+   "56",
+   "57",
+   "58",
+   "59",
+   "60",
+   "61",
+   "62",
+   "63",
+   "64"
+  ]
+ },
+ "templateChannels": {
+  "Red $pixelKey": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Red",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Green $pixelKey": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Green",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Blue $pixelKey": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Blue",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "White $pixelKey": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "White",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  }
+ }
+}
