@@ -90,7 +90,8 @@ int main(int argc, char** argv) {
     // the valid model above already round-tripped through the loader.
     {
         namespace fs = std::filesystem;
-        const std::string big = "/tmp/lumen_neural_model_big.json";
+        const std::string big =
+            (fs::temp_directory_path() / "lumen_neural_model_big.json").string();
         { std::ofstream f(big, std::ios::binary); }
         fs::resize_file(big, lumen::ai::kMaxModelFileBytes + 1);
         lumen::ai::NeuralDirectorModel bigModel;
