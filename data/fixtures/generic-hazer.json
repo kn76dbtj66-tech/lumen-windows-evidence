@@ -1,0 +1,68 @@
+{
+  "manufacturer": "LUMEN Originals",
+  "name": "Generic Hazer",
+  "shortName": "Hazer",
+  "categories": [
+    "Hazer"
+  ],
+  "meta": {
+    "authors": [
+      "LUMEN contributors"
+    ],
+    "createDate": "2026-12-16",
+    "lastModifyDate": "2026-12-16"
+  },
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "provenance": {
+    "source": "LUMEN original generic definitions",
+    "license": "CC0-1.0",
+    "revision": "1.0",
+    "original": true
+  },
+  "comment": "Original generic definition authored for LUMEN; not copied from any manufacturer or fixture library. Physical values are representative of the fixture class, not a specific product.",
+  "physical": {
+    "dimensions": [
+      480,
+      320,
+      360
+    ],
+    "weight": 12.0,
+    "power": 900,
+    "DMXconnector": "5-pin",
+    "bulb": {
+      "type": "heater"
+    }
+  },
+  "availableChannels": {
+    "Haze Output": {
+      "capability": {
+        "type": "FogOutput",
+        "comment": "Haze output amount"
+      }
+    },
+    "Fan Speed": {
+      "capability": {
+        "type": "Speed",
+        "comment": "Fan speed"
+      }
+    }
+  },
+  "modes": [
+    {
+      "name": "Haze 1ch",
+      "channels": [
+        "Haze Output"
+      ],
+      "shortName": "1ch"
+    },
+    {
+      "name": "Full 2ch",
+      "channels": [
+        "Haze Output",
+        "Fan Speed"
+      ],
+      "shortName": "2ch"
+    }
+  ]
+}

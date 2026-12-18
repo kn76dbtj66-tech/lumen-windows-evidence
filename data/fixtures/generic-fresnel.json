@@ -1,0 +1,110 @@
+{
+  "manufacturer": "LUMEN Originals",
+  "name": "Generic LED Fresnel",
+  "shortName": "Fresnel",
+  "categories": [
+    "Other"
+  ],
+  "meta": {
+    "authors": [
+      "LUMEN contributors"
+    ],
+    "createDate": "2026-12-16",
+    "lastModifyDate": "2026-12-16"
+  },
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "provenance": {
+    "source": "LUMEN original generic definitions",
+    "license": "CC0-1.0",
+    "revision": "1.0",
+    "original": true
+  },
+  "comment": "Original generic definition authored for LUMEN; not copied from any manufacturer or fixture library. Physical values are representative of the fixture class, not a specific product.",
+  "physical": {
+    "dimensions": [
+      260,
+      340,
+      320
+    ],
+    "weight": 5.5,
+    "power": 200,
+    "DMXconnector": "5-pin",
+    "bulb": {
+      "type": "LED",
+      "lumens": 9000,
+      "colorTemperature": 3200
+    },
+    "lens": {
+      "name": "Generic optic",
+      "degreesMinMax": [
+        15,
+        55
+      ]
+    }
+  },
+  "availableChannels": {
+    "Dimmer": {
+      "capability": {
+        "type": "Intensity",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Color Temperature": {
+      "capability": {
+        "type": "ColorTemperature",
+        "colorTemperatureStart": "2700K",
+        "colorTemperatureEnd": "5600K"
+      }
+    },
+    "Shutter": {
+      "capabilities": [
+        {
+          "type": "ShutterStrobe",
+          "dmxRange": [
+            0,
+            15
+          ],
+          "shutterEffect": "Closed"
+        },
+        {
+          "type": "ShutterStrobe",
+          "dmxRange": [
+            16,
+            131
+          ],
+          "shutterEffect": "Strobe",
+          "speedStart": "0.5Hz",
+          "speedEnd": "20Hz"
+        },
+        {
+          "type": "ShutterStrobe",
+          "dmxRange": [
+            132,
+            255
+          ],
+          "shutterEffect": "Open"
+        }
+      ]
+    }
+  },
+  "modes": [
+    {
+      "name": "Dimmer 1ch",
+      "channels": [
+        "Dimmer"
+      ],
+      "shortName": "1ch"
+    },
+    {
+      "name": "Full 3ch",
+      "channels": [
+        "Dimmer",
+        "Color Temperature",
+        "Shutter"
+      ],
+      "shortName": "3ch"
+    }
+  ]
+}

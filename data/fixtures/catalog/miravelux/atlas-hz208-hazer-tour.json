@@ -1,0 +1,187 @@
+{
+ "manufacturer": "Miravelux",
+ "name": "Atlas HZ208 Hazer Tour",
+ "shortName": "HZ208",
+ "categories": [
+  "Hazer"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic hazer definition generated parametrically for LUMEN; Miravelux is a fictional brand and this is not a real product. Water-based haze concept; output + fan + timer. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   535,
+   348,
+   362
+  ],
+  "weight": 11.7,
+  "power": 843,
+  "DMXconnector": "5-pin",
+  "bulb": {
+   "type": "heater"
+  }
+ },
+ "availableChannels": {
+  "Haze Output": {
+   "capability": {
+    "type": "FogOutput",
+    "comment": "Haze output amount"
+   }
+  },
+  "Fan Speed": {
+   "capability": {
+    "type": "Speed",
+    "comment": "Fan speed"
+   }
+  },
+  "Interval": {
+   "capability": {
+    "type": "Time",
+    "comment": "Timer interval"
+   }
+  },
+  "Duration": {
+   "capability": {
+    "type": "Time",
+    "comment": "Timer duration"
+   }
+  },
+  "Fluid Level": {
+   "capability": {
+    "type": "Generic",
+    "comment": "Fluid level indication (read-only concept)"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  }
+ },
+ "modes": [
+  {
+   "name": "Output 1ch",
+   "shortName": "1ch",
+   "channels": [
+    "Haze Output"
+   ]
+  },
+  {
+   "name": "Standard 2ch",
+   "shortName": "2ch",
+   "channels": [
+    "Haze Output",
+    "Fan Speed"
+   ]
+  },
+  {
+   "name": "Timer 4ch",
+   "shortName": "4ch",
+   "channels": [
+    "Haze Output",
+    "Fan Speed",
+    "Interval",
+    "Duration"
+   ]
+  },
+  {
+   "name": "Extended 5ch",
+   "shortName": "5ch",
+   "channels": [
+    "Haze Output",
+    "Fan Speed",
+    "Interval",
+    "Duration",
+    "Fluid Level"
+   ]
+  },
+  {
+   "name": "Full 6ch",
+   "shortName": "6ch",
+   "channels": [
+    "Haze Output",
+    "Fan Speed",
+    "Interval",
+    "Duration",
+    "Fluid Level",
+    "Control"
+   ]
+  }
+ ]
+}
