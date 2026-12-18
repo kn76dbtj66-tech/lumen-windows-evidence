@@ -1,0 +1,27 @@
+name: Windows Evidence
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-msvc:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure (MSVC, core evidence subset)
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+      - name: Test (ctest)
+        working-directory: build
+        run: ctest -C Release --output-on-failure --timeout 300
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-evidence-logs
+          path: build/Testing/
+          if-no-files-found: ignore
