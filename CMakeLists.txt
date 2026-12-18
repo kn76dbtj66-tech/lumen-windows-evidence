@@ -10,12 +10,6 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(MSVC)
   add_compile_options(/utf-8 /permissive- /EHsc /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /D_CRT_SECURE_NO_WARNINGS /D_SCL_SECURE_NO_WARNINGS /D_USE_MATH_DEFINES)
-  # Diagnostic: surface MSVC error lines as Actions annotations (job log
-  # needs auth, annotations do not). Remove once chunk builds are green.
-  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tools/cl_wrap.py")
-    set(CMAKE_CXX_COMPILER_LAUNCHER python "${CMAKE_CURRENT_SOURCE_DIR}/tools/cl_wrap.py")
-    set(CMAKE_CXX_LINKER_LAUNCHER python "${CMAKE_CURRENT_SOURCE_DIR}/tools/cl_wrap.py")
-  endif()
 endif()
 include_directories(include)
 enable_testing()
@@ -29,7 +23,7 @@ enable_testing()
 # interleaved slice of modules to test, pulling in only their dependency
 # closure as libraries. CI runs the chunks as parallel matrix jobs so one
 # module's MSVC failure cannot block evidence for the rest.
-set(LUMEN_EVIDENCE_CHUNK "1" CACHE STRING "Chunk index to build/test, empty = all")
+set(LUMEN_EVIDENCE_CHUNK "2" CACHE STRING "Chunk index to build/test, empty = all")
 set(LUMEN_EVIDENCE_CHUNKS 6 CACHE STRING "Number of chunks")
 set(MODULES_ALL
  a11ydata a11yinter a11yrobust adaptmap adaptune ai aihgate annotate appendlog arm64pi artdiag 

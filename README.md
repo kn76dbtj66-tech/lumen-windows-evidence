@@ -17,6 +17,11 @@ evidence.
 
 Chunk rotation: the remote workflow configures plain Ninja with no `-D`
 flags, so the chunk under test is the `LUMEN_EVIDENCE_CHUNK` default in
-`CMakeLists.txt` (currently `1` of 6). To evidence the next chunk, bump
+`CMakeLists.txt` (currently `2` of 6). To evidence the next chunk, bump
 that default and push; do not edit `.github/workflows`. Builds default to
 Release because test perf budgets are calibrated for optimized code.
+
+Chunk 2 push also syncs the depth-complete core modules teachdata
+(chunk 3), dirdata, fixtures/catalog and patchdata (chunk 5 / catalog)
+from the main tree, so their later chunk runs evidence the current
+depth code, not the older snapshot.
