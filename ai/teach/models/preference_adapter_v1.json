@@ -1,0 +1,120 @@
+{
+  "format": "lumen-teach-adapter/1",
+  "id": "festival-pulse/v1",
+  "profile_id": "festival-pulse",
+  "state": "evaluated",
+  "weights": {
+    "bias": -0.300932506560145,
+    "scene": [
+      -0.6568190270529777,
+      1.5395305371318855,
+      1.101410326797902,
+      1.1937266533573823,
+      0.9719357817312896,
+      1.2807210738416095,
+      0.4863383402428946,
+      0.36667176594367373,
+      1.06100639179819,
+      0.8840058995408469,
+      0.9363623426776216,
+      0.7835310050417162
+    ],
+    "context": [
+      0.3003429095254396,
+      0.2290597685088044,
+      0.17952508442683474,
+      0.5297857032340327,
+      -0.17174073658435804,
+      -0.02968277126996959
+    ],
+    "energy_interaction": [
+      -0.0058365075772632,
+      0.0044031309850856345,
+      0.08034007990995651,
+      0.004575053803984576,
+      0.007963967681384137,
+      0.061370408456380136,
+      -0.05349334391793802,
+      0.0849341323487205,
+      0.007045084298399357,
+      0.031855068777121534,
+      -0.00899624012226495,
+      -0.027316803144833684
+    ],
+    "temperature": 0.5358972025000004
+  },
+  "scene_features": [
+    "warmth",
+    "saturation",
+    "intensity",
+    "contrast",
+    "movement_amplitude",
+    "movement_speed",
+    "spread",
+    "strobe",
+    "beam_sharpness",
+    "haze",
+    "color_variety",
+    "symmetry"
+  ],
+  "context_features": [
+    "energy",
+    "tension",
+    "tempo",
+    "chorus",
+    "breakdown",
+    "crowd"
+  ],
+  "dataset_id": "synthetic-teach-v1",
+  "dataset_sha256": "cf6603cb1028a733702df3c63d0460ec8993db63ae53e83a88f77da711ce63db",
+  "held_out_metrics": {
+    "n": 720,
+    "n_pairwise": 457,
+    "n_pointwise": 263,
+    "pairwise_accuracy": 0.8096280087527352,
+    "pairwise_accuracy_ci95_lo": 0.7711102126609072,
+    "pairwise_accuracy_ci95_hi": 0.842983841912632,
+    "accuracy_by_section": {
+      "breakdown": 0.7719298245614035,
+      "bridge": 0.8,
+      "build": 0.8888888888888888,
+      "chorus": 0.7692307692307693,
+      "drop": 0.7833333333333333,
+      "intro": 0.8596491228070176,
+      "outro": 0.819672131147541,
+      "verse": 0.7857142857142857
+    },
+    "safety_violation_rate": 0.09409190371991247,
+    "log_loss": 0.43332301323224465,
+    "brier": 0.13974938945122292,
+    "ece": 0.06331196489607677,
+    "auc": 0.8845090734286745,
+    "approval_rate_at_top_decile": 0.8846153846153846
+  },
+  "prior_metrics": {
+    "n": 720,
+    "n_pairwise": 457,
+    "n_pointwise": 263,
+    "pairwise_accuracy": 0.7943107221006565,
+    "pairwise_accuracy_ci95_lo": 0.7548719731865724,
+    "pairwise_accuracy_ci95_hi": 0.8288428702066503,
+    "accuracy_by_section": {
+      "breakdown": 0.7719298245614035,
+      "bridge": 0.8,
+      "build": 0.8333333333333334,
+      "chorus": 0.7307692307692307,
+      "drop": 0.8,
+      "intro": 0.8421052631578947,
+      "outro": 0.8032786885245902,
+      "verse": 0.7678571428571429
+    },
+    "safety_violation_rate": 0.1050328227571116,
+    "log_loss": 0.5885553482095012,
+    "brier": 0.19983955030754327,
+    "ece": 0.1622199466908212,
+    "auc": 0.8174498257420983,
+    "approval_rate_at_top_decile": 0.8076923076923077
+  },
+  "provenance": "Synthetic feedback only (virtual operator); held-out sessions are unseen simulated shows, not real concerts.",
+  "demo_mode": "ranking signal for virtual suggestions only; no physical output"
+}

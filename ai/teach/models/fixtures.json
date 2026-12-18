@@ -1,0 +1,220 @@
+{
+  "fixtures": [
+    {
+      "scene": {
+        "warmth": 0.5862922803119881,
+        "saturation": 0.6104014576995764,
+        "intensity": 0.34845262986389025,
+        "contrast": 0.6637240806052187,
+        "movement_amplitude": 0.36925384869036426,
+        "movement_speed": 0.6280816061624782,
+        "spread": 0.5453192627204918,
+        "strobe": 0.3950025631625378,
+        "beam_sharpness": 0.23828666488408867,
+        "haze": 0.10098722295454814,
+        "color_variety": 0.345324020518992,
+        "symmetry": 0.28240108377275935
+      },
+      "context": {
+        "energy": 0.8813378906472201,
+        "tension": 0.9393390712576345,
+        "tempo": 0.8940898134212816,
+        "chorus": 0.0,
+        "breakdown": 0.0,
+        "crowd": 0.6176409201867451
+      },
+      "section": "build",
+      "expected_score": -0.9897950038287415,
+      "expected_probability": 0.1362270816771519
+    },
+    {
+      "scene": {
+        "warmth": 0.6456447519208475,
+        "saturation": 0.21804633531160963,
+        "intensity": 0.7161562909855966,
+        "contrast": 0.36088186964783103,
+        "movement_amplitude": 0.20662440608765376,
+        "movement_speed": 0.2783054911689674,
+        "spread": 0.1737253933251293,
+        "strobe": 0.6997851189575813,
+        "beam_sharpness": 0.1117389130179036,
+        "haze": 0.3623743553992088,
+        "color_variety": 0.8326311175195922,
+        "symmetry": 0.8002297223734102
+      },
+      "context": {
+        "energy": 0.3301279447110115,
+        "tension": 0.2597530182718942,
+        "tempo": 0.43784840859448915,
+        "chorus": 0.0,
+        "breakdown": 0.0,
+        "crowd": 0.6587734971749379
+      },
+      "section": "verse",
+      "expected_score": -1.703524296841601,
+      "expected_probability": 0.03997033514118225
+    },
+    {
+      "scene": {
+        "warmth": 0.33849694382349277,
+        "saturation": 0.2706871383299353,
+        "intensity": 0.829754927813385,
+        "contrast": 0.6708196792931831,
+        "movement_amplitude": 0.48702036014349714,
+        "movement_speed": 0.3849480314283259,
+        "spread": 0.1914922919887975,
+        "strobe": 0.8262962620175291,
+        "beam_sharpness": 0.8024835285488237,
+        "haze": 0.48069635266623345,
+        "color_variety": 0.7214721565871979,
+        "symmetry": 0.5668409951791589
+      },
+      "context": {
+        "energy": 0.8591615986774283,
+        "tension": 0.5143578834398455,
+        "tempo": 0.8441113943584325,
+        "chorus": 1.0,
+        "breakdown": 0.0,
+        "crowd": 0.6998318606687313
+      },
+      "section": "chorus",
+      "expected_score": 0.9325028088787237,
+      "expected_probability": 0.850696943388258
+    },
+    {
+      "scene": {
+        "warmth": 0.6436217426824725,
+        "saturation": 0.16430768175414012,
+        "intensity": 0.5745426616002822,
+        "contrast": 0.1720129454429869,
+        "movement_amplitude": 0.43887638309616467,
+        "movement_speed": 0.4795871584584955,
+        "spread": 0.31579003699895897,
+        "strobe": 0.5716569013321011,
+        "beam_sharpness": 0.3432917526739117,
+        "haze": 0.18763688442784743,
+        "color_variety": 0.4848443933956478,
+        "symmetry": 0.7697248825252678
+      },
+      "context": {
+        "energy": 0.33457309604911384,
+        "tension": 0.32830060993948446,
+        "tempo": 0.59250352800485,
+        "chorus": 0.0,
+        "breakdown": 0.0,
+        "crowd": 0.3556362870661324
+      },
+      "section": "outro",
+      "expected_score": -1.8624455425624917,
+      "expected_probability": 0.030020968598034777
+    },
+    {
+      "scene": {
+        "warmth": 0.7904513282804078,
+        "saturation": 0.5377862091057684,
+        "intensity": 0.12532746144570245,
+        "contrast": 0.5318195121049022,
+        "movement_amplitude": 0.46175739982192215,
+        "movement_speed": 0.5632185370638441,
+        "spread": 0.5773888291585623,
+        "strobe": 0.6359450731614209,
+        "beam_sharpness": 0.7940191279041129,
+        "haze": 0.9251124599925211,
+        "color_variety": 0.16678388271219916,
+        "symmetry": 0.6173137397427275
+      },
+      "context": {
+        "energy": 0.885550970959776,
+        "tension": 0.5508681634453304,
+        "tempo": 0.7193180107495591,
+        "chorus": 0.0,
+        "breakdown": 0.0,
+        "crowd": 0.42173073758123764
+      },
+      "section": "build",
+      "expected_score": -0.2211131623898801,
+      "expected_probability": 0.3982879701308208
+    },
+    {
+      "scene": {
+        "warmth": 0.7283904060438524,
+        "saturation": 0.278648331732241,
+        "intensity": 0.3793845959239528,
+        "contrast": 0.17612499953158445,
+        "movement_amplitude": 0.5796888652684274,
+        "movement_speed": 0.48567066006219506,
+        "spread": 0.540319076189789,
+        "strobe": 0.300665191687547,
+        "beam_sharpness": 0.21411894150861868,
+        "haze": 0.5766340072473202,
+        "color_variety": 0.3248261428281668,
+        "symmetry": 0.25072398433615634
+      },
+      "context": {
+        "energy": 0.8334562077905199,
+        "tension": 0.705624305022975,
+        "tempo": 0.791706393287733,
+        "chorus": 1.0,
+        "breakdown": 0.0,
+        "crowd": 0.7159162277387694
+      },
+      "section": "drop",
+      "expected_score": -1.3645144972896968,
+      "expected_probability": 0.07268054784232235
+    },
+    {
+      "scene": {
+        "warmth": 0.7505790297457301,
+        "saturation": 0.3659943704874188,
+        "intensity": 0.8703879627491192,
+        "contrast": 0.9098215510946357,
+        "movement_amplitude": 0.3147462516999111,
+        "movement_speed": 0.2821423757699237,
+        "spread": 0.7348597273640577,
+        "strobe": 0.15129106160741873,
+        "beam_sharpness": 0.24394325716552726,
+        "haze": 0.6119643755776036,
+        "color_variety": 0.655813883247727,
+        "symmetry": 0.39013942035053073
+      },
+      "context": {
+        "energy": 0.43610101800961587,
+        "tension": 0.2704929511568677,
+        "tempo": 0.6060007512532866,
+        "chorus": 0.0,
+        "breakdown": 0.0,
+        "crowd": 0.6933505913131017
+      },
+      "section": "bridge",
+      "expected_score": -0.5962062444902106,
+      "expected_probability": 0.24739794545152347
+    },
+    {
+      "scene": {
+        "warmth": 0.7051516653864877,
+        "saturation": 0.9581467639929018,
+        "intensity": 0.1772380721433623,
+        "contrast": 0.657028467707277,
+        "movement_amplitude": 0.7137204787363092,
+        "movement_speed": 0.3460665222775578,
+        "spread": 0.4474649484390024,
+        "strobe": 0.6325990183926993,
+        "beam_sharpness": 0.4199456716061486,
+        "haze": 0.5411077447079479,
+        "color_variety": 0.8223458923995031,
+        "symmetry": 0.4250344706890976
+      },
+      "context": {
+        "energy": 0.18634838563790418,
+        "tension": 0.13326380483783096,
+        "tempo": 0.4407928980092426,
+        "chorus": 0.0,
+        "breakdown": 0.0,
+        "crowd": 0.2785218780363533
+      },
+      "section": "intro",
+      "expected_score": -0.02583564350859434,
+      "expected_probability": 0.4879498154715071
+    }
+  ]
+}
