@@ -23,7 +23,7 @@ enable_testing()
 # interleaved slice of modules to test, pulling in only their dependency
 # closure as libraries. CI runs the chunks as parallel matrix jobs so one
 # module's MSVC failure cannot block evidence for the rest.
-set(LUMEN_EVIDENCE_CHUNK "0" CACHE STRING "Chunk index to build/test, empty = all")
+set(LUMEN_EVIDENCE_CHUNK "1" CACHE STRING "Chunk index to build/test, empty = all")
 set(LUMEN_EVIDENCE_CHUNKS 6 CACHE STRING "Number of chunks")
 set(MODULES_ALL
  a11ydata a11yinter a11yrobust adaptmap adaptune ai aihgate annotate appendlog arm64pi artdiag 
@@ -367,7 +367,7 @@ if(LUMEN_EVIDENCE_CHUNK STREQUAL "" OR LUMEN_EVIDENCE_CHUNK EQUAL 0)
   target_link_libraries(test_catalog PRIVATE lumen_fixtures lumen_core lumen_modules lumen_ai)
   add_test(NAME catalog COMMAND test_catalog)
 endif()
-foreach(t IN ITEMS ai fixtures catalog i18n engine)
+foreach(t IN ITEMS ai fixtures catalog i18n engine teach)
   if(TEST ${t})
     set_tests_properties(${t} PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
   endif()
