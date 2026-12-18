@@ -1,0 +1,524 @@
+{
+ "manufacturer": "Marlin Stage",
+ "name": "Quartz WS310 Wash X",
+ "shortName": "WS310",
+ "categories": [
+  "Moving Head"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic wash moving head definition generated parametrically for LUMEN; Marlin Stage is a fictional brand and this is not a real product. 720deg pan / 240deg tilt, zoom 10-45deg. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   309,
+   534,
+   248
+  ],
+  "weight": 13.0,
+  "power": 208,
+  "DMXconnector": "3-pin",
+  "bulb": {
+   "type": "LED",
+   "lumens": 5840,
+   "colorTemperature": 6500
+  },
+  "lens": {
+   "name": "Generic optic",
+   "degreesMinMax": [
+    10,
+    45
+   ]
+  }
+ },
+ "availableChannels": {
+  "Pan": {
+   "capability": {
+    "type": "Pan",
+    "angleStart": "-360deg",
+    "angleEnd": "360deg"
+   },
+   "defaultValue": "50%",
+   "fineChannelAliases": [
+    "Pan fine"
+   ]
+  },
+  "Tilt": {
+   "capability": {
+    "type": "Tilt",
+    "angleStart": "-120deg",
+    "angleEnd": "120deg"
+   },
+   "defaultValue": "50%",
+   "fineChannelAliases": [
+    "Tilt fine"
+   ]
+  },
+  "Pan/Tilt Speed": {
+   "capability": {
+    "type": "PanTiltSpeed",
+    "speedStart": "0Hz",
+    "speedEnd": "2Hz"
+   }
+  },
+  "Dimmer": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Shutter": {
+   "capabilities": [
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      0,
+      15
+     ],
+     "shutterEffect": "Closed"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      16,
+      191
+     ],
+     "shutterEffect": "Strobe",
+     "speedStart": "0.5Hz",
+     "speedEnd": "25Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "shutterEffect": "Pulse",
+     "speedStart": "0.5Hz",
+     "speedEnd": "12.5Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "shutterEffect": "Open"
+    }
+   ]
+  },
+  "Red": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Red",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Green": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Green",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Blue": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Blue",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Amber": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Amber",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Zoom": {
+   "capability": {
+    "type": "Zoom",
+    "angleStart": "10deg",
+    "angleEnd": "45deg"
+   }
+  },
+  "Color Macro": {
+   "capabilities": [
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      0,
+      20
+     ],
+     "comment": "No macro"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      21,
+      42
+     ],
+     "comment": "Colour macro 1"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      43,
+      63
+     ],
+     "comment": "Colour macro 2"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      64,
+      84
+     ],
+     "comment": "Colour macro 3"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      85,
+      106
+     ],
+     "comment": "Colour macro 4"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      107,
+      127
+     ],
+     "comment": "Colour macro 5"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      128,
+      148
+     ],
+     "comment": "Colour macro 6"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      149,
+      170
+     ],
+     "comment": "Colour macro 7"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      171,
+      191
+     ],
+     "comment": "Colour macro 8"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      192,
+      212
+     ],
+     "comment": "Colour macro 9"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      213,
+      234
+     ],
+     "comment": "Colour macro 10"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      235,
+      255
+     ],
+     "comment": "Colour macro 11"
+    }
+   ]
+  },
+  "Effect": {
+   "capability": {
+    "type": "Effect",
+    "effectName": "Built-in movement/colour effects"
+   }
+  },
+  "Effect Speed": {
+   "capability": {
+    "type": "EffectSpeed",
+    "speedStart": "0.1Hz",
+    "speedEnd": "10Hz"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  }
+ },
+ "modes": [
+  {
+   "name": "Compact 8ch",
+   "shortName": "8ch",
+   "channels": [
+    "Pan",
+    "Tilt",
+    "Dimmer",
+    "Shutter",
+    "Red",
+    "Green",
+    "Blue",
+    "Zoom"
+   ]
+  },
+  {
+   "name": "Standard 10ch",
+   "shortName": "10ch",
+   "channels": [
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Dimmer",
+    "Shutter",
+    "Red",
+    "Green",
+    "Blue",
+    "Amber",
+    "Zoom"
+   ]
+  },
+  {
+   "name": "Extended 13ch",
+   "shortName": "13ch",
+   "channels": [
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Dimmer",
+    "Shutter",
+    "Red",
+    "Green",
+    "Blue",
+    "Amber",
+    "Zoom",
+    "Color Macro",
+    "Effect",
+    "Effect Speed"
+   ]
+  },
+  {
+   "name": "16-bit 15ch",
+   "shortName": "15ch",
+   "channels": [
+    "Pan",
+    "Pan fine",
+    "Tilt",
+    "Tilt fine",
+    "Pan/Tilt Speed",
+    "Dimmer",
+    "Shutter",
+    "Red",
+    "Green",
+    "Blue",
+    "Amber",
+    "Zoom",
+    "Color Macro",
+    "Effect",
+    "Effect Speed"
+   ]
+  },
+  {
+   "name": "Pixel 34ch",
+   "shortName": "34ch",
+   "channels": [
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Dimmer",
+    "Shutter",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    },
+    "Zoom"
+   ]
+  },
+  {
+   "name": "Pixel Full 38ch",
+   "shortName": "38ch",
+   "channels": [
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Dimmer",
+    "Shutter",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    },
+    "Zoom",
+    "Color Macro",
+    "Effect",
+    "Effect Speed",
+    "Control"
+   ]
+  },
+  {
+   "name": "Full 14ch",
+   "shortName": "14ch",
+   "channels": [
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Dimmer",
+    "Shutter",
+    "Red",
+    "Green",
+    "Blue",
+    "Amber",
+    "Zoom",
+    "Color Macro",
+    "Effect",
+    "Effect Speed",
+    "Control"
+   ]
+  }
+ ],
+ "matrix": {
+  "pixelCount": [
+   7,
+   1,
+   1
+  ],
+  "pixelKeys": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7"
+  ]
+ },
+ "templateChannels": {
+  "Red $pixelKey": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Red",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Green $pixelKey": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Green",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Blue $pixelKey": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Blue",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Amber $pixelKey": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Amber",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  }
+ }
+}

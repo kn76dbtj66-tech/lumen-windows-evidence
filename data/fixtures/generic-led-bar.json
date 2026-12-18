@@ -1,0 +1,219 @@
+{
+  "manufacturer": "LUMEN Originals",
+  "name": "Generic LED Pixel Bar",
+  "shortName": "LED Bar",
+  "categories": [
+    "Pixel Bar"
+  ],
+  "meta": {
+    "authors": [
+      "LUMEN contributors"
+    ],
+    "createDate": "2026-12-16",
+    "lastModifyDate": "2026-12-16"
+  },
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "provenance": {
+    "source": "LUMEN original generic definitions",
+    "license": "CC0-1.0",
+    "revision": "1.0",
+    "original": true
+  },
+  "comment": "Original generic definition authored for LUMEN; not copied from any manufacturer or fixture library. Physical values are representative of the fixture class, not a specific product.",
+  "physical": {
+    "dimensions": [
+      1000,
+      90,
+      90
+    ],
+    "weight": 6.5,
+    "power": 180,
+    "DMXconnector": "3-pin and 5-pin",
+    "bulb": {
+      "type": "LED",
+      "lumens": 9000
+    },
+    "lens": {
+      "name": "Generic optic",
+      "degreesMinMax": [
+        30,
+        30
+      ]
+    }
+  },
+  "availableChannels": {
+    "Dimmer": {
+      "capability": {
+        "type": "Intensity",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Red": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Red",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Green": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Green",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Blue": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Blue",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "White": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "White",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Shutter": {
+      "capabilities": [
+        {
+          "type": "ShutterStrobe",
+          "dmxRange": [
+            0,
+            15
+          ],
+          "shutterEffect": "Closed"
+        },
+        {
+          "type": "ShutterStrobe",
+          "dmxRange": [
+            16,
+            131
+          ],
+          "shutterEffect": "Strobe",
+          "speedStart": "0.5Hz",
+          "speedEnd": "20Hz"
+        },
+        {
+          "type": "ShutterStrobe",
+          "dmxRange": [
+            132,
+            255
+          ],
+          "shutterEffect": "Open"
+        }
+      ]
+    },
+    "Effect": {
+      "capability": {
+        "type": "Effect",
+        "effectName": "Built-in pixel effects"
+      }
+    },
+    "Effect Speed": {
+      "capability": {
+        "type": "EffectSpeed",
+        "speedStart": "0.1Hz",
+        "speedEnd": "10Hz"
+      }
+    }
+  },
+  "modes": [
+    {
+      "name": "Simple 5ch",
+      "channels": [
+        "Dimmer",
+        "Red",
+        "Green",
+        "Blue",
+        "White"
+      ],
+      "shortName": "5ch"
+    },
+    {
+      "name": "Pixel 32ch",
+      "channels": [
+        {
+          "insert": "matrixChannels",
+          "repeatFor": "eachPixelABC",
+          "channelOrder": "perPixel"
+        }
+      ],
+      "shortName": "32ch"
+    },
+    {
+      "name": "Full 36ch",
+      "channels": [
+        "Dimmer",
+        "Shutter",
+        "Effect",
+        "Effect Speed",
+        {
+          "insert": "matrixChannels",
+          "repeatFor": "eachPixelABC",
+          "channelOrder": "perPixel"
+        }
+      ],
+      "shortName": "36ch"
+    }
+  ],
+  "matrix": {
+    "pixelCount": [
+      8,
+      1,
+      1
+    ],
+    "pixelKeys": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8"
+    ]
+  },
+  "templateChannels": {
+    "Red $pixelKey": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Red",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Green $pixelKey": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Green",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Blue $pixelKey": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Blue",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "White $pixelKey": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "White",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    }
+  }
+}

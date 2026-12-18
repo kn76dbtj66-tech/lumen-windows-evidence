@@ -1,0 +1,337 @@
+{
+ "manufacturer": "Quillon Lighting",
+ "name": "Garnet ST235 Strobe Tour",
+ "shortName": "ST235",
+ "categories": [
+  "Strobe"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic strobe definition generated parametrically for LUMEN; Quillon Lighting is a fictional brand and this is not a real product. 12 segment(s), electronic strobe. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   429,
+   288,
+   165
+  ],
+  "weight": 6.6,
+  "power": 264,
+  "DMXconnector": "3-pin and 5-pin",
+  "bulb": {
+   "type": "LED",
+   "lumens": 15530,
+   "colorTemperature": 6500
+  },
+  "lens": {
+   "name": "Generic optic",
+   "degreesMinMax": [
+    120,
+    120
+   ]
+  }
+ },
+ "availableChannels": {
+  "Dimmer": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Shutter": {
+   "capabilities": [
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      0,
+      15
+     ],
+     "shutterEffect": "Closed"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      16,
+      191
+     ],
+     "shutterEffect": "Strobe",
+     "speedStart": "0.5Hz",
+     "speedEnd": "30Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "shutterEffect": "Pulse",
+     "speedStart": "0.5Hz",
+     "speedEnd": "15Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "shutterEffect": "Open"
+    }
+   ]
+  },
+  "Strobe Rate": {
+   "capability": {
+    "type": "StrobeSpeed",
+    "speedStart": "0Hz",
+    "speedEnd": "30Hz"
+   }
+  },
+  "Strobe Duration": {
+   "capability": {
+    "type": "StrobeDuration"
+   }
+  },
+  "Red": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Red",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Green": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Green",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Blue": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Blue",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "White": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "White",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Effect": {
+   "capability": {
+    "type": "Effect",
+    "effectName": "Strobe pattern effects"
+   }
+  },
+  "Effect Speed": {
+   "capability": {
+    "type": "EffectSpeed",
+    "speedStart": "0.1Hz",
+    "speedEnd": "15Hz"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  }
+ },
+ "modes": [
+  {
+   "name": "Simple 2ch",
+   "shortName": "2ch",
+   "channels": [
+    "Dimmer",
+    "Strobe Rate"
+   ]
+  },
+  {
+   "name": "Standard 4ch",
+   "shortName": "4ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Strobe Rate",
+    "Strobe Duration"
+   ]
+  },
+  {
+   "name": "Colour 8ch",
+   "shortName": "8ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Strobe Rate",
+    "Strobe Duration",
+    "Red",
+    "Green",
+    "Blue",
+    "White"
+   ]
+  },
+  {
+   "name": "Segment 16ch",
+   "shortName": "16ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Strobe Rate",
+    "Strobe Duration",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    }
+   ]
+  },
+  {
+   "name": "Segment Full 22ch",
+   "shortName": "22ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Strobe Rate",
+    "Strobe Duration",
+    "Red",
+    "Green",
+    "Blue",
+    "White",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    },
+    "Effect",
+    "Effect Speed"
+   ]
+  },
+  {
+   "name": "Full 11ch",
+   "shortName": "11ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Strobe Rate",
+    "Strobe Duration",
+    "Red",
+    "Green",
+    "Blue",
+    "White",
+    "Effect",
+    "Effect Speed",
+    "Control"
+   ]
+  }
+ ],
+ "matrix": {
+  "pixelCount": [
+   12,
+   1,
+   1
+  ],
+  "pixelKeys": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12"
+  ]
+ },
+ "templateChannels": {
+  "Dimmer $pixelKey": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  }
+ }
+}

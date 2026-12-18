@@ -1,0 +1,401 @@
+{
+ "manufacturer": "Aurelia Stageworks",
+ "name": "Astra MSV150 Media",
+ "shortName": "MSV150",
+ "categories": [
+  "Other"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic media server (virtual) definition generated parametrically for LUMEN; Aurelia Stageworks is a fictional brand and this is not a real product. Virtual media layer definition, 2 layer(s); no light source. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   463,
+   89,
+   457
+  ],
+  "weight": 8.4,
+  "power": 241,
+  "DMXconnector": "5-pin",
+  "bulb": {
+   "type": "virtual"
+  }
+ },
+ "availableChannels": {
+  "Master Dimmer": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Layer 1 Dimmer": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Layer 1 Red": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Red",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Layer 1 Green": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Green",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Layer 1 Blue": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Blue",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Layer 1 Media Folder": {
+   "capability": {
+    "type": "Generic",
+    "comment": "Media folder select"
+   }
+  },
+  "Layer 1 Media File": {
+   "capability": {
+    "type": "Generic",
+    "comment": "Media file select"
+   }
+  },
+  "Layer 1 Playback Speed": {
+   "capability": {
+    "type": "Speed",
+    "comment": "Playback speed/direction"
+   }
+  },
+  "Layer 1 Play Mode": {
+   "capability": {
+    "type": "Effect",
+    "effectName": "Loop / once / ping-pong"
+   }
+  },
+  "Layer 1 X Position": {
+   "capability": {
+    "type": "BeamPosition",
+    "comment": "Horizontal position"
+   }
+  },
+  "Layer 1 Y Position": {
+   "capability": {
+    "type": "BeamPosition",
+    "comment": "Vertical position"
+   }
+  },
+  "Layer 1 Scale": {
+   "capability": {
+    "type": "Zoom",
+    "angleStart": "5deg",
+    "angleEnd": "90deg"
+   }
+  },
+  "Layer 1 Rotation": {
+   "capability": {
+    "type": "Rotation",
+    "speedStart": "-1Hz",
+    "speedEnd": "1Hz"
+   }
+  },
+  "Layer 2 Dimmer": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Layer 2 Red": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Red",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Layer 2 Green": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Green",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Layer 2 Blue": {
+   "capability": {
+    "type": "ColorIntensity",
+    "color": "Blue",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Layer 2 Media Folder": {
+   "capability": {
+    "type": "Generic",
+    "comment": "Media folder select"
+   }
+  },
+  "Layer 2 Media File": {
+   "capability": {
+    "type": "Generic",
+    "comment": "Media file select"
+   }
+  },
+  "Layer 2 Playback Speed": {
+   "capability": {
+    "type": "Speed",
+    "comment": "Playback speed/direction"
+   }
+  },
+  "Layer 2 Play Mode": {
+   "capability": {
+    "type": "Effect",
+    "effectName": "Loop / once / ping-pong"
+   }
+  },
+  "Layer 2 X Position": {
+   "capability": {
+    "type": "BeamPosition",
+    "comment": "Horizontal position"
+   }
+  },
+  "Layer 2 Y Position": {
+   "capability": {
+    "type": "BeamPosition",
+    "comment": "Vertical position"
+   }
+  },
+  "Layer 2 Scale": {
+   "capability": {
+    "type": "Zoom",
+    "angleStart": "5deg",
+    "angleEnd": "90deg"
+   }
+  },
+  "Layer 2 Rotation": {
+   "capability": {
+    "type": "Rotation",
+    "speedStart": "-1Hz",
+    "speedEnd": "1Hz"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  }
+ },
+ "modes": [
+  {
+   "name": "Basic 6ch",
+   "shortName": "6ch",
+   "channels": [
+    "Layer 1 Dimmer",
+    "Layer 1 Red",
+    "Layer 1 Green",
+    "Layer 1 Blue",
+    "Layer 1 Media Folder",
+    "Layer 1 Media File"
+   ]
+  },
+  {
+   "name": "Standard 12ch",
+   "shortName": "12ch",
+   "channels": [
+    "Layer 1 Dimmer",
+    "Layer 1 Red",
+    "Layer 1 Green",
+    "Layer 1 Blue",
+    "Layer 1 Media Folder",
+    "Layer 1 Media File",
+    "Layer 1 Playback Speed",
+    "Layer 1 Play Mode",
+    "Layer 1 X Position",
+    "Layer 1 Y Position",
+    "Layer 1 Scale",
+    "Layer 1 Rotation"
+   ]
+  },
+  {
+   "name": "All Layers 25ch",
+   "shortName": "25ch",
+   "channels": [
+    "Master Dimmer",
+    "Layer 1 Dimmer",
+    "Layer 1 Red",
+    "Layer 1 Green",
+    "Layer 1 Blue",
+    "Layer 1 Media Folder",
+    "Layer 1 Media File",
+    "Layer 1 Playback Speed",
+    "Layer 1 Play Mode",
+    "Layer 1 X Position",
+    "Layer 1 Y Position",
+    "Layer 1 Scale",
+    "Layer 1 Rotation",
+    "Layer 2 Dimmer",
+    "Layer 2 Red",
+    "Layer 2 Green",
+    "Layer 2 Blue",
+    "Layer 2 Media Folder",
+    "Layer 2 Media File",
+    "Layer 2 Playback Speed",
+    "Layer 2 Play Mode",
+    "Layer 2 X Position",
+    "Layer 2 Y Position",
+    "Layer 2 Scale",
+    "Layer 2 Rotation"
+   ]
+  },
+  {
+   "name": "Dual 24ch",
+   "shortName": "24ch",
+   "channels": [
+    "Layer 1 Dimmer",
+    "Layer 1 Red",
+    "Layer 1 Green",
+    "Layer 1 Blue",
+    "Layer 1 Media Folder",
+    "Layer 1 Media File",
+    "Layer 1 Playback Speed",
+    "Layer 1 Play Mode",
+    "Layer 1 X Position",
+    "Layer 1 Y Position",
+    "Layer 1 Scale",
+    "Layer 1 Rotation",
+    "Layer 2 Dimmer",
+    "Layer 2 Red",
+    "Layer 2 Green",
+    "Layer 2 Blue",
+    "Layer 2 Media Folder",
+    "Layer 2 Media File",
+    "Layer 2 Playback Speed",
+    "Layer 2 Play Mode",
+    "Layer 2 X Position",
+    "Layer 2 Y Position",
+    "Layer 2 Scale",
+    "Layer 2 Rotation"
+   ]
+  },
+  {
+   "name": "Full 26ch",
+   "shortName": "26ch",
+   "channels": [
+    "Master Dimmer",
+    "Layer 1 Dimmer",
+    "Layer 1 Red",
+    "Layer 1 Green",
+    "Layer 1 Blue",
+    "Layer 1 Media Folder",
+    "Layer 1 Media File",
+    "Layer 1 Playback Speed",
+    "Layer 1 Play Mode",
+    "Layer 1 X Position",
+    "Layer 1 Y Position",
+    "Layer 1 Scale",
+    "Layer 1 Rotation",
+    "Layer 2 Dimmer",
+    "Layer 2 Red",
+    "Layer 2 Green",
+    "Layer 2 Blue",
+    "Layer 2 Media Folder",
+    "Layer 2 Media File",
+    "Layer 2 Playback Speed",
+    "Layer 2 Play Mode",
+    "Layer 2 X Position",
+    "Layer 2 Y Position",
+    "Layer 2 Scale",
+    "Layer 2 Rotation",
+    "Control"
+   ]
+  }
+ ]
+}

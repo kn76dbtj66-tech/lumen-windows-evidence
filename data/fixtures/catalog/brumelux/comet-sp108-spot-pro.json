@@ -1,0 +1,678 @@
+{
+ "manufacturer": "Brumelux",
+ "name": "Comet SP108 Spot Pro",
+ "shortName": "SP108",
+ "categories": [
+  "Moving Head"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic spot moving head definition generated parametrically for LUMEN; Brumelux is a fictional brand and this is not a real product. 630deg pan / 240deg tilt, zoom 5-35deg. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   251,
+   409,
+   200
+  ],
+  "weight": 9.7,
+  "power": 116,
+  "DMXconnector": "3-pin and 5-pin",
+  "bulb": {
+   "type": "LED",
+   "lumens": 3470,
+   "colorTemperature": 7000
+  },
+  "lens": {
+   "name": "Generic optic",
+   "degreesMinMax": [
+    5,
+    35
+   ]
+  }
+ },
+ "availableChannels": {
+  "Pan": {
+   "capability": {
+    "type": "Pan",
+    "angleStart": "-315deg",
+    "angleEnd": "315deg"
+   },
+   "defaultValue": "50%",
+   "fineChannelAliases": [
+    "Pan fine"
+   ]
+  },
+  "Tilt": {
+   "capability": {
+    "type": "Tilt",
+    "angleStart": "-120deg",
+    "angleEnd": "120deg"
+   },
+   "defaultValue": "50%",
+   "fineChannelAliases": [
+    "Tilt fine"
+   ]
+  },
+  "Pan/Tilt Speed": {
+   "capability": {
+    "type": "PanTiltSpeed",
+    "speedStart": "0Hz",
+    "speedEnd": "2Hz"
+   }
+  },
+  "Dimmer": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Shutter": {
+   "capabilities": [
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      0,
+      15
+     ],
+     "shutterEffect": "Closed"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      16,
+      191
+     ],
+     "shutterEffect": "Strobe",
+     "speedStart": "0.5Hz",
+     "speedEnd": "30Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "shutterEffect": "Pulse",
+     "speedStart": "0.5Hz",
+     "speedEnd": "15Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "shutterEffect": "Open"
+    }
+   ]
+  },
+  "Cyan": {
+   "capability": {
+    "type": "Cyan"
+   }
+  },
+  "Magenta": {
+   "capability": {
+    "type": "Magenta"
+   }
+  },
+  "Yellow": {
+   "capability": {
+    "type": "Yellow"
+   }
+  },
+  "CTO": {
+   "capability": {
+    "type": "CTO"
+   }
+  },
+  "Color Wheel": {
+   "capabilities": [
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      0,
+      36
+     ],
+     "wheel": "Color",
+     "slotNumber": 1,
+     "comment": "Open"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      37,
+      72
+     ],
+     "wheel": "Color",
+     "slotNumber": 2,
+     "comment": "Colour slot 2"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      73,
+      109
+     ],
+     "wheel": "Color",
+     "slotNumber": 3,
+     "comment": "Colour slot 3"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      110,
+      145
+     ],
+     "wheel": "Color",
+     "slotNumber": 4,
+     "comment": "Colour slot 4"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      146,
+      182
+     ],
+     "wheel": "Color",
+     "slotNumber": 5,
+     "comment": "Colour slot 5"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      183,
+      218
+     ],
+     "wheel": "Color",
+     "slotNumber": 6,
+     "comment": "Colour slot 6"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      219,
+      255
+     ],
+     "wheel": "Color",
+     "slotNumber": 7,
+     "comment": "Colour slot 7"
+    }
+   ]
+  },
+  "Gobo Wheel": {
+   "capabilities": [
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      0,
+      22
+     ],
+     "wheel": "Gobo",
+     "slotNumber": 1,
+     "comment": "Open"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      23,
+      46
+     ],
+     "wheel": "Gobo",
+     "slotNumber": 2,
+     "comment": "Gobo slot 2"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      47,
+      69
+     ],
+     "wheel": "Gobo",
+     "slotNumber": 3,
+     "comment": "Gobo slot 3"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      70,
+      92
+     ],
+     "wheel": "Gobo",
+     "slotNumber": 4,
+     "comment": "Gobo slot 4"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      93,
+      115
+     ],
+     "wheel": "Gobo",
+     "slotNumber": 5,
+     "comment": "Gobo slot 5"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      116,
+      139
+     ],
+     "wheel": "Gobo",
+     "slotNumber": 6,
+     "comment": "Gobo slot 6"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      140,
+      162
+     ],
+     "wheel": "Gobo",
+     "slotNumber": 7,
+     "comment": "Gobo slot 7"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      163,
+      185
+     ],
+     "wheel": "Gobo",
+     "slotNumber": 8,
+     "comment": "Gobo slot 8"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      186,
+      208
+     ],
+     "wheel": "Gobo",
+     "slotNumber": 9,
+     "comment": "Gobo slot 9"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      209,
+      232
+     ],
+     "wheel": "Gobo",
+     "slotNumber": 10,
+     "comment": "Gobo slot 10"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      233,
+      255
+     ],
+     "wheel": "Gobo",
+     "slotNumber": 11,
+     "comment": "Gobo slot 11"
+    }
+   ]
+  },
+  "Gobo Rotation": {
+   "capability": {
+    "type": "WheelRotation",
+    "wheel": "Gobo",
+    "speedStart": "-1Hz",
+    "speedEnd": "1Hz"
+   }
+  },
+  "Prism": {
+   "capability": {
+    "type": "Prism",
+    "comment": "16-facet prism in/out"
+   }
+  },
+  "Prism Rotation": {
+   "capability": {
+    "type": "PrismRotation",
+    "speedStart": "-0.5Hz",
+    "speedEnd": "0.5Hz"
+   }
+  },
+  "Iris": {
+   "capability": {
+    "type": "Iris"
+   }
+  },
+  "Frost": {
+   "capability": {
+    "type": "Frost"
+   }
+  },
+  "Focus": {
+   "capability": {
+    "type": "Focus",
+    "distanceStart": "1m",
+    "distanceEnd": "30m"
+   }
+  },
+  "Zoom": {
+   "capability": {
+    "type": "Zoom",
+    "angleStart": "5deg",
+    "angleEnd": "35deg"
+   }
+  },
+  "Color Macro": {
+   "capabilities": [
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No macro"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Colour macro 1"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Colour macro 2"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Colour macro 3"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Colour macro 4"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Colour macro 5"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Colour macro 6"
+    },
+    {
+     "type": "ColorPreset",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Colour macro 7"
+    }
+   ]
+  },
+  "Effect": {
+   "capability": {
+    "type": "Effect",
+    "effectName": "Built-in movement/colour effects"
+   }
+  },
+  "Effect Speed": {
+   "capability": {
+    "type": "EffectSpeed",
+    "speedStart": "0.1Hz",
+    "speedEnd": "10Hz"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  }
+ },
+ "modes": [
+  {
+   "name": "Compact 9ch",
+   "shortName": "9ch",
+   "channels": [
+    "Pan",
+    "Tilt",
+    "Dimmer",
+    "Shutter",
+    "Cyan",
+    "Magenta",
+    "Yellow",
+    "Color Wheel",
+    "Zoom"
+   ]
+  },
+  {
+   "name": "Standard 18ch",
+   "shortName": "18ch",
+   "channels": [
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Dimmer",
+    "Shutter",
+    "Cyan",
+    "Magenta",
+    "Yellow",
+    "CTO",
+    "Color Wheel",
+    "Gobo Wheel",
+    "Gobo Rotation",
+    "Prism",
+    "Prism Rotation",
+    "Iris",
+    "Frost",
+    "Focus",
+    "Zoom"
+   ]
+  },
+  {
+   "name": "Extended 21ch",
+   "shortName": "21ch",
+   "channels": [
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Dimmer",
+    "Shutter",
+    "Cyan",
+    "Magenta",
+    "Yellow",
+    "CTO",
+    "Color Wheel",
+    "Gobo Wheel",
+    "Gobo Rotation",
+    "Prism",
+    "Prism Rotation",
+    "Iris",
+    "Frost",
+    "Focus",
+    "Zoom",
+    "Color Macro",
+    "Effect",
+    "Effect Speed"
+   ]
+  },
+  {
+   "name": "16-bit 23ch",
+   "shortName": "23ch",
+   "channels": [
+    "Pan",
+    "Pan fine",
+    "Tilt",
+    "Tilt fine",
+    "Pan/Tilt Speed",
+    "Dimmer",
+    "Shutter",
+    "Cyan",
+    "Magenta",
+    "Yellow",
+    "CTO",
+    "Color Wheel",
+    "Gobo Wheel",
+    "Gobo Rotation",
+    "Prism",
+    "Prism Rotation",
+    "Iris",
+    "Frost",
+    "Focus",
+    "Zoom",
+    "Color Macro",
+    "Effect",
+    "Effect Speed"
+   ]
+  },
+  {
+   "name": "Touring 21ch",
+   "shortName": "21ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Cyan",
+    "Magenta",
+    "Yellow",
+    "CTO",
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Color Wheel",
+    "Gobo Wheel",
+    "Gobo Rotation",
+    "Prism",
+    "Prism Rotation",
+    "Iris",
+    "Frost",
+    "Focus",
+    "Zoom",
+    "Color Macro",
+    "Effect",
+    "Effect Speed"
+   ]
+  },
+  {
+   "name": "Full 22ch",
+   "shortName": "22ch",
+   "channels": [
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Dimmer",
+    "Shutter",
+    "Cyan",
+    "Magenta",
+    "Yellow",
+    "CTO",
+    "Color Wheel",
+    "Gobo Wheel",
+    "Gobo Rotation",
+    "Prism",
+    "Prism Rotation",
+    "Iris",
+    "Frost",
+    "Focus",
+    "Zoom",
+    "Color Macro",
+    "Effect",
+    "Effect Speed",
+    "Control"
+   ]
+  }
+ ]
+}
