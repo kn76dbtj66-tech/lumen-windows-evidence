@@ -10,6 +10,12 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(MSVC)
   add_compile_options(/utf-8 /permissive- /EHsc /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /D_CRT_SECURE_NO_WARNINGS /D_SCL_SECURE_NO_WARNINGS /D_USE_MATH_DEFINES)
+  # Diagnostic: surface MSVC error lines as Actions annotations (job log
+  # needs auth, annotations do not). Remove once chunk builds are green.
+  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tools/cl_wrap.py")
+    set(CMAKE_CXX_COMPILER_LAUNCHER python "${CMAKE_CURRENT_SOURCE_DIR}/tools/cl_wrap.py")
+    set(CMAKE_CXX_LINKER_LAUNCHER python "${CMAKE_CURRENT_SOURCE_DIR}/tools/cl_wrap.py")
+  endif()
 endif()
 include_directories(include)
 enable_testing()
