@@ -1,0 +1,386 @@
+{
+ "manufacturer": "Aster Forge",
+ "name": "Nimbus FS410 Followspot",
+ "shortName": "FS410",
+ "categories": [
+  "Other"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic followspot definition generated parametrically for LUMEN; Aster Forge is a fictional brand and this is not a real product. Zoom 5-30deg theatre optic. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   1084,
+   605,
+   362
+  ],
+  "weight": 34.5,
+  "power": 1060,
+  "DMXconnector": "3-pin and 5-pin",
+  "bulb": {
+   "type": "LED",
+   "lumens": 52640,
+   "colorTemperature": 6500
+  },
+  "lens": {
+   "name": "Generic optic",
+   "degreesMinMax": [
+    5,
+    30
+   ]
+  }
+ },
+ "availableChannels": {
+  "Dimmer": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   },
+   "fineChannelAliases": [
+    "Dimmer fine"
+   ]
+  },
+  "Shutter": {
+   "capabilities": [
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      0,
+      15
+     ],
+     "shutterEffect": "Closed"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      16,
+      191
+     ],
+     "shutterEffect": "Strobe",
+     "speedStart": "0.5Hz",
+     "speedEnd": "15Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "shutterEffect": "Pulse",
+     "speedStart": "0.5Hz",
+     "speedEnd": "7.5Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "shutterEffect": "Open"
+    }
+   ]
+  },
+  "Color Wheel": {
+   "capabilities": [
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      0,
+      42
+     ],
+     "wheel": "Color",
+     "slotNumber": 1,
+     "comment": "Open"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      43,
+      84
+     ],
+     "wheel": "Color",
+     "slotNumber": 2,
+     "comment": "Colour slot 2"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      85,
+      127
+     ],
+     "wheel": "Color",
+     "slotNumber": 3,
+     "comment": "Colour slot 3"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      128,
+      170
+     ],
+     "wheel": "Color",
+     "slotNumber": 4,
+     "comment": "Colour slot 4"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      171,
+      212
+     ],
+     "wheel": "Color",
+     "slotNumber": 5,
+     "comment": "Colour slot 5"
+    },
+    {
+     "type": "WheelSlot",
+     "dmxRange": [
+      213,
+      255
+     ],
+     "wheel": "Color",
+     "slotNumber": 6,
+     "comment": "Colour slot 6"
+    }
+   ]
+  },
+  "Iris": {
+   "capability": {
+    "type": "Iris"
+   }
+  },
+  "Frost": {
+   "capability": {
+    "type": "Frost"
+   }
+  },
+  "Focus": {
+   "capability": {
+    "type": "Focus",
+    "distanceStart": "1m",
+    "distanceEnd": "20m"
+   }
+  },
+  "Zoom": {
+   "capability": {
+    "type": "Zoom",
+    "angleStart": "5deg",
+    "angleEnd": "30deg"
+   }
+  },
+  "CTO": {
+   "capability": {
+    "type": "CTO"
+   }
+  },
+  "Pan": {
+   "capability": {
+    "type": "Pan",
+    "angleStart": "-180deg",
+    "angleEnd": "180deg"
+   },
+   "defaultValue": "50%",
+   "fineChannelAliases": [
+    "Pan fine"
+   ]
+  },
+  "Tilt": {
+   "capability": {
+    "type": "Tilt",
+    "angleStart": "-90deg",
+    "angleEnd": "90deg"
+   },
+   "defaultValue": "50%",
+   "fineChannelAliases": [
+    "Tilt fine"
+   ]
+  },
+  "Pan/Tilt Speed": {
+   "capability": {
+    "type": "PanTiltSpeed",
+    "speedStart": "0Hz",
+    "speedEnd": "2Hz"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  },
+  "Fan Speed": {
+   "capability": {
+    "type": "Speed",
+    "comment": "Cooling fan speed"
+   }
+  }
+ },
+ "modes": [
+  {
+   "name": "Dimmer 1ch",
+   "shortName": "1ch",
+   "channels": [
+    "Dimmer"
+   ]
+  },
+  {
+   "name": "Simple 3ch",
+   "shortName": "3ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Zoom"
+   ]
+  },
+  {
+   "name": "Standard 11ch",
+   "shortName": "11ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Color Wheel",
+    "Iris",
+    "Frost",
+    "Focus",
+    "Zoom",
+    "CTO"
+   ]
+  },
+  {
+   "name": "Extended 12ch",
+   "shortName": "12ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Color Wheel",
+    "Iris",
+    "Frost",
+    "Focus",
+    "Zoom",
+    "CTO",
+    "Fan Speed"
+   ]
+  },
+  {
+   "name": "Full 13ch",
+   "shortName": "13ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Color Wheel",
+    "Iris",
+    "Frost",
+    "Focus",
+    "Zoom",
+    "CTO",
+    "Fan Speed",
+    "Control"
+   ]
+  },
+  {
+   "name": "16-bit 14ch",
+   "shortName": "14ch",
+   "channels": [
+    "Dimmer",
+    "Dimmer fine",
+    "Shutter",
+    "Pan",
+    "Tilt",
+    "Pan/Tilt Speed",
+    "Color Wheel",
+    "Iris",
+    "Frost",
+    "Focus",
+    "Zoom",
+    "CTO",
+    "Fan Speed",
+    "Control"
+   ]
+  }
+ ]
+}

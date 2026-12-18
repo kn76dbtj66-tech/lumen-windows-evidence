@@ -1,0 +1,234 @@
+{
+ "manufacturer": "Quillon Lighting",
+ "name": "Garnet RLY238 Relay Plus",
+ "shortName": "RLY238",
+ "categories": [
+  "Other"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic relay pack definition generated parametrically for LUMEN; Quillon Lighting is a fictional brand and this is not a real product. 24 relay outputs, 2000W per channel class. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   469,
+   174,
+   367
+  ],
+  "weight": 18.2,
+  "power": 11588,
+  "DMXconnector": "5-pin",
+  "bulb": {
+   "type": "none"
+  }
+ },
+ "availableChannels": {
+  "Master": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Switch Delay": {
+   "capability": {
+    "type": "Time",
+    "comment": "Staggered switch-on delay"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  }
+ },
+ "modes": [
+  {
+   "name": "Master 1ch",
+   "shortName": "1ch",
+   "channels": [
+    "Master"
+   ]
+  },
+  {
+   "name": "Outputs 24ch",
+   "shortName": "24ch",
+   "channels": [
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    }
+   ]
+  },
+  {
+   "name": "Master Outputs 25ch",
+   "shortName": "25ch",
+   "channels": [
+    "Master",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    }
+   ]
+  },
+  {
+   "name": "Extended 26ch",
+   "shortName": "26ch",
+   "channels": [
+    "Master",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    },
+    "Switch Delay"
+   ]
+  },
+  {
+   "name": "Full 27ch",
+   "shortName": "27ch",
+   "channels": [
+    "Master",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    },
+    "Switch Delay",
+    "Control"
+   ]
+  }
+ ],
+ "matrix": {
+  "pixelCount": [
+   24,
+   1,
+   1
+  ],
+  "pixelKeys": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11",
+   "12",
+   "13",
+   "14",
+   "15",
+   "16",
+   "17",
+   "18",
+   "19",
+   "20",
+   "21",
+   "22",
+   "23",
+   "24"
+  ]
+ },
+ "templateChannels": {
+  "Relay $pixelKey": {
+   "capabilities": [
+    {
+     "type": "Generic",
+     "dmxRange": [
+      0,
+      127
+     ],
+     "comment": "Relay off"
+    },
+    {
+     "type": "Generic",
+     "dmxRange": [
+      128,
+      255
+     ],
+     "comment": "Relay on"
+    }
+   ]
+  }
+ }
+}

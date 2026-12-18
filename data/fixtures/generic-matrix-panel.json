@@ -1,0 +1,243 @@
+{
+  "manufacturer": "LUMEN Originals",
+  "name": "Generic LED Matrix Panel 5x5",
+  "shortName": "Matrix 5x5",
+  "categories": [
+    "Matrix"
+  ],
+  "meta": {
+    "authors": [
+      "LUMEN contributors"
+    ],
+    "createDate": "2026-12-16",
+    "lastModifyDate": "2026-12-16"
+  },
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "provenance": {
+    "source": "LUMEN original generic definitions",
+    "license": "CC0-1.0",
+    "revision": "1.0",
+    "original": true
+  },
+  "comment": "Original generic definition authored for LUMEN; not copied from any manufacturer or fixture library. Physical values are representative of the fixture class, not a specific product.",
+  "physical": {
+    "dimensions": [
+      500,
+      500,
+      90
+    ],
+    "weight": 9.0,
+    "power": 320,
+    "DMXconnector": "3-pin and 5-pin",
+    "bulb": {
+      "type": "LED",
+      "lumens": 11000
+    },
+    "lens": {
+      "name": "Generic optic",
+      "degreesMinMax": [
+        35,
+        35
+      ]
+    }
+  },
+  "availableChannels": {
+    "Dimmer": {
+      "capability": {
+        "type": "Intensity",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Red": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Red",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Green": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Green",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Blue": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Blue",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Shutter": {
+      "capabilities": [
+        {
+          "type": "ShutterStrobe",
+          "dmxRange": [
+            0,
+            15
+          ],
+          "shutterEffect": "Closed"
+        },
+        {
+          "type": "ShutterStrobe",
+          "dmxRange": [
+            16,
+            131
+          ],
+          "shutterEffect": "Strobe",
+          "speedStart": "0.5Hz",
+          "speedEnd": "20Hz"
+        },
+        {
+          "type": "ShutterStrobe",
+          "dmxRange": [
+            132,
+            255
+          ],
+          "shutterEffect": "Open"
+        }
+      ]
+    },
+    "Effect": {
+      "capability": {
+        "type": "Effect",
+        "effectName": "Built-in matrix effects"
+      }
+    },
+    "Effect Speed": {
+      "capability": {
+        "type": "EffectSpeed",
+        "speedStart": "0.1Hz",
+        "speedEnd": "10Hz"
+      }
+    }
+  },
+  "modes": [
+    {
+      "name": "Simple 7ch",
+      "channels": [
+        "Dimmer",
+        "Red",
+        "Green",
+        "Blue",
+        "Shutter",
+        "Effect",
+        "Effect Speed"
+      ],
+      "shortName": "7ch"
+    },
+    {
+      "name": "Pixel 75ch",
+      "channels": [
+        {
+          "insert": "matrixChannels",
+          "repeatFor": "eachPixelABC",
+          "channelOrder": "perPixel"
+        }
+      ],
+      "shortName": "75ch"
+    },
+    {
+      "name": "Full 79ch",
+      "channels": [
+        "Dimmer",
+        "Shutter",
+        "Effect",
+        "Effect Speed",
+        {
+          "insert": "matrixChannels",
+          "repeatFor": "eachPixelABC",
+          "channelOrder": "perPixel"
+        }
+      ],
+      "shortName": "79ch"
+    }
+  ],
+  "matrix": {
+    "pixelCount": [
+      5,
+      5,
+      1
+    ],
+    "pixelKeys": [
+      [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      [
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      [
+        "11",
+        "12",
+        "13",
+        "14",
+        "15"
+      ],
+      [
+        "16",
+        "17",
+        "18",
+        "19",
+        "20"
+      ],
+      [
+        "21",
+        "22",
+        "23",
+        "24",
+        "25"
+      ]
+    ],
+    "pixelGroups": {
+      "Center": [
+        "13"
+      ],
+      "Corners": [
+        "1",
+        "5",
+        "21",
+        "25"
+      ]
+    }
+  },
+  "templateChannels": {
+    "Red $pixelKey": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Red",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Green $pixelKey": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Green",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Blue $pixelKey": {
+      "capability": {
+        "type": "ColorIntensity",
+        "color": "Blue",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    }
+  }
+}

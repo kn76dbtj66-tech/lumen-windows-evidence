@@ -1,0 +1,213 @@
+{
+ "manufacturer": "Vireo Lightworks",
+ "name": "Quartz DIM245 Dimmer X",
+ "shortName": "DIM245",
+ "categories": [
+  "Dimmer"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic dimmer pack definition generated parametrically for LUMEN; Vireo Lightworks is a fictional brand and this is not a real product. 8 dimmer outputs, 1600W per channel class. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   479,
+   84,
+   346
+  ],
+  "weight": 10.2,
+  "power": 3042,
+  "DMXconnector": "5-pin",
+  "bulb": {
+   "type": "none"
+  }
+ },
+ "availableChannels": {
+  "Master": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Dimmer Curve": {
+   "capability": {
+    "type": "Generic",
+    "comment": "Dimming curve selection"
+   }
+  },
+  "Preheat": {
+   "capability": {
+    "type": "Generic",
+    "comment": "Filament preheat level"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  }
+ },
+ "modes": [
+  {
+   "name": "Master 1ch",
+   "shortName": "1ch",
+   "channels": [
+    "Master"
+   ]
+  },
+  {
+   "name": "Outputs 8ch",
+   "shortName": "8ch",
+   "channels": [
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    }
+   ]
+  },
+  {
+   "name": "Master Outputs 9ch",
+   "shortName": "9ch",
+   "channels": [
+    "Master",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    }
+   ]
+  },
+  {
+   "name": "Extended 11ch",
+   "shortName": "11ch",
+   "channels": [
+    "Master",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    },
+    "Dimmer Curve",
+    "Preheat"
+   ]
+  },
+  {
+   "name": "Full 12ch",
+   "shortName": "12ch",
+   "channels": [
+    "Master",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    },
+    "Dimmer Curve",
+    "Preheat",
+    "Control"
+   ]
+  }
+ ],
+ "matrix": {
+  "pixelCount": [
+   8,
+   1,
+   1
+  ],
+  "pixelKeys": [
+   "1",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8"
+  ]
+ },
+ "templateChannels": {
+  "Dimmer $pixelKey": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  }
+ }
+}

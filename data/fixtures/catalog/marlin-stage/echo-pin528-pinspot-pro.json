@@ -1,0 +1,241 @@
+{
+ "manufacturer": "Marlin Stage",
+ "name": "Echo PIN528 Pinspot Pro",
+ "shortName": "PIN528",
+ "categories": [
+  "Other"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic pinspot definition generated parametrically for LUMEN; Marlin Stage is a fictional brand and this is not a real product. Zoom 5-8deg theatre optic. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   208,
+   263,
+   138
+  ],
+  "weight": 2.8,
+  "power": 76,
+  "DMXconnector": "3-pin and 5-pin",
+  "bulb": {
+   "type": "LED",
+   "lumens": 3090,
+   "colorTemperature": 5600
+  },
+  "lens": {
+   "name": "Generic optic",
+   "degreesMinMax": [
+    5,
+    8
+   ]
+  }
+ },
+ "availableChannels": {
+  "Dimmer": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   },
+   "fineChannelAliases": [
+    "Dimmer fine"
+   ]
+  },
+  "Shutter": {
+   "capabilities": [
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      0,
+      15
+     ],
+     "shutterEffect": "Closed"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      16,
+      191
+     ],
+     "shutterEffect": "Strobe",
+     "speedStart": "0.5Hz",
+     "speedEnd": "15Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "shutterEffect": "Pulse",
+     "speedStart": "0.5Hz",
+     "speedEnd": "7.5Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "shutterEffect": "Open"
+    }
+   ]
+  },
+  "Color Temperature": {
+   "capability": {
+    "type": "ColorTemperature",
+    "colorTemperatureStart": "2700K",
+    "colorTemperatureEnd": "6500K"
+   }
+  },
+  "Zoom": {
+   "capability": {
+    "type": "Zoom",
+    "angleStart": "5deg",
+    "angleEnd": "8deg"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  },
+  "Fan Speed": {
+   "capability": {
+    "type": "Speed",
+    "comment": "Cooling fan speed"
+   }
+  }
+ },
+ "modes": [
+  {
+   "name": "Dimmer 1ch",
+   "shortName": "1ch",
+   "channels": [
+    "Dimmer"
+   ]
+  },
+  {
+   "name": "Simple 4ch",
+   "shortName": "4ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Color Temperature",
+    "Zoom"
+   ]
+  },
+  {
+   "name": "Extended 5ch",
+   "shortName": "5ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Color Temperature",
+    "Zoom",
+    "Fan Speed"
+   ]
+  },
+  {
+   "name": "Full 6ch",
+   "shortName": "6ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Color Temperature",
+    "Zoom",
+    "Fan Speed",
+    "Control"
+   ]
+  },
+  {
+   "name": "16-bit 7ch",
+   "shortName": "7ch",
+   "channels": [
+    "Dimmer",
+    "Dimmer fine",
+    "Shutter",
+    "Color Temperature",
+    "Zoom",
+    "Fan Speed",
+    "Control"
+   ]
+  }
+ ]
+}

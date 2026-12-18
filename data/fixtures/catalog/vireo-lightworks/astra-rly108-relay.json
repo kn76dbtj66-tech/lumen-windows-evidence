@@ -1,0 +1,214 @@
+{
+ "manufacturer": "Vireo Lightworks",
+ "name": "Astra RLY108 Relay",
+ "shortName": "RLY108",
+ "categories": [
+  "Other"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic relay pack definition generated parametrically for LUMEN; Vireo Lightworks is a fictional brand and this is not a real product. 4 relay outputs, 2000W per channel class. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   486,
+   84,
+   318
+  ],
+  "weight": 8.4,
+  "power": 1990,
+  "DMXconnector": "5-pin",
+  "bulb": {
+   "type": "none"
+  }
+ },
+ "availableChannels": {
+  "Master": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Switch Delay": {
+   "capability": {
+    "type": "Time",
+    "comment": "Staggered switch-on delay"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  }
+ },
+ "modes": [
+  {
+   "name": "Master 1ch",
+   "shortName": "1ch",
+   "channels": [
+    "Master"
+   ]
+  },
+  {
+   "name": "Outputs 4ch",
+   "shortName": "4ch",
+   "channels": [
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    }
+   ]
+  },
+  {
+   "name": "Master Outputs 5ch",
+   "shortName": "5ch",
+   "channels": [
+    "Master",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    }
+   ]
+  },
+  {
+   "name": "Extended 6ch",
+   "shortName": "6ch",
+   "channels": [
+    "Master",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    },
+    "Switch Delay"
+   ]
+  },
+  {
+   "name": "Full 7ch",
+   "shortName": "7ch",
+   "channels": [
+    "Master",
+    {
+     "insert": "matrixChannels",
+     "repeatFor": "eachPixelABC",
+     "channelOrder": "perPixel"
+    },
+    "Switch Delay",
+    "Control"
+   ]
+  }
+ ],
+ "matrix": {
+  "pixelCount": [
+   4,
+   1,
+   1
+  ],
+  "pixelKeys": [
+   "1",
+   "2",
+   "3",
+   "4"
+  ]
+ },
+ "templateChannels": {
+  "Relay $pixelKey": {
+   "capabilities": [
+    {
+     "type": "Generic",
+     "dmxRange": [
+      0,
+      127
+     ],
+     "comment": "Relay off"
+    },
+    {
+     "type": "Generic",
+     "dmxRange": [
+      128,
+      255
+     ],
+     "comment": "Relay on"
+    }
+   ]
+  }
+ }
+}

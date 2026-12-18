@@ -1,0 +1,197 @@
+{
+  "manufacturer": "LUMEN Originals",
+  "name": "Generic LED Profile",
+  "shortName": "Profile",
+  "categories": [
+    "Other"
+  ],
+  "meta": {
+    "authors": [
+      "LUMEN contributors"
+    ],
+    "createDate": "2026-12-16",
+    "lastModifyDate": "2026-12-16"
+  },
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "provenance": {
+    "source": "LUMEN original generic definitions",
+    "license": "CC0-1.0",
+    "revision": "1.0",
+    "original": true
+  },
+  "comment": "Original generic definition authored for LUMEN; not copied from any manufacturer or fixture library. Physical values are representative of the fixture class, not a specific product.",
+  "physical": {
+    "dimensions": [
+      280,
+      560,
+      260
+    ],
+    "weight": 8.0,
+    "power": 300,
+    "DMXconnector": "5-pin",
+    "bulb": {
+      "type": "LED",
+      "lumens": 12000,
+      "colorTemperature": 5600
+    },
+    "lens": {
+      "name": "Generic optic",
+      "degreesMinMax": [
+        19,
+        36
+      ]
+    }
+  },
+  "availableChannels": {
+    "Dimmer": {
+      "capability": {
+        "type": "Intensity",
+        "brightnessStart": "0%",
+        "brightnessEnd": "100%"
+      }
+    },
+    "Shutter": {
+      "capabilities": [
+        {
+          "type": "ShutterStrobe",
+          "dmxRange": [
+            0,
+            15
+          ],
+          "shutterEffect": "Closed"
+        },
+        {
+          "type": "ShutterStrobe",
+          "dmxRange": [
+            16,
+            131
+          ],
+          "shutterEffect": "Strobe",
+          "speedStart": "0.5Hz",
+          "speedEnd": "20Hz"
+        },
+        {
+          "type": "ShutterStrobe",
+          "dmxRange": [
+            132,
+            255
+          ],
+          "shutterEffect": "Open"
+        }
+      ]
+    },
+    "Iris": {
+      "capability": {
+        "type": "Iris"
+      }
+    },
+    "Focus": {
+      "capability": {
+        "type": "Focus",
+        "distanceStart": "1m",
+        "distanceEnd": "30m"
+      }
+    },
+    "Zoom": {
+      "capability": {
+        "type": "Zoom",
+        "angleStart": "19deg",
+        "angleEnd": "36deg"
+      }
+    },
+    "Color Temperature": {
+      "capability": {
+        "type": "ColorTemperature",
+        "colorTemperatureStart": "3200K",
+        "colorTemperatureEnd": "6500K"
+      }
+    },
+    "Gobo Wheel": {
+      "capabilities": [
+        {
+          "type": "WheelSlot",
+          "dmxRange": [
+            0,
+            41
+          ],
+          "wheel": "Gobo",
+          "slotNumber": 1,
+          "comment": "Open"
+        },
+        {
+          "type": "WheelSlot",
+          "dmxRange": [
+            42,
+            83
+          ],
+          "wheel": "Gobo",
+          "slotNumber": 2,
+          "comment": "Gobo slot 2"
+        },
+        {
+          "type": "WheelSlot",
+          "dmxRange": [
+            84,
+            125
+          ],
+          "wheel": "Gobo",
+          "slotNumber": 3,
+          "comment": "Gobo slot 3"
+        },
+        {
+          "type": "WheelSlot",
+          "dmxRange": [
+            126,
+            167
+          ],
+          "wheel": "Gobo",
+          "slotNumber": 4,
+          "comment": "Gobo slot 4"
+        },
+        {
+          "type": "WheelSlot",
+          "dmxRange": [
+            168,
+            209
+          ],
+          "wheel": "Gobo",
+          "slotNumber": 5,
+          "comment": "Gobo slot 5"
+        },
+        {
+          "type": "WheelSlot",
+          "dmxRange": [
+            210,
+            255
+          ],
+          "wheel": "Gobo",
+          "slotNumber": 6,
+          "comment": "Gobo slot 6"
+        }
+      ]
+    }
+  },
+  "modes": [
+    {
+      "name": "Dimmer 1ch",
+      "channels": [
+        "Dimmer"
+      ],
+      "shortName": "1ch"
+    },
+    {
+      "name": "Full 7ch",
+      "channels": [
+        "Dimmer",
+        "Shutter",
+        "Iris",
+        "Focus",
+        "Zoom",
+        "Color Temperature",
+        "Gobo Wheel"
+      ],
+      "shortName": "7ch"
+    }
+  ]
+}
