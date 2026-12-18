@@ -1,6 +1,7 @@
 // LUMEN media15 — computational geometry. See geometry.hpp.
 #include "lumen/media15/geometry.hpp"
 #include <algorithm>
+#include <iterator>
 #include <cmath>
 #include <limits>
 #include <map>

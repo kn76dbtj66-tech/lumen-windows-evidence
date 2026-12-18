@@ -4,6 +4,7 @@
 #include "lumen/fx9/fx9.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <cctype>
 #include <cmath>
 #include <cstdio>

@@ -1,6 +1,7 @@
 #include "lumen/macrobust/macrobust.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <array>
 #include <charconv>
 #include <string>

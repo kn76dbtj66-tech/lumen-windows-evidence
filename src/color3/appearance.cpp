@@ -137,12 +137,14 @@ double pqDecode(double pq01) {
 }
 double hlgEncode(double linear01) {
     const double L = std::max(0.0, sane(linear01));
-    constexpr double a = 0.17883277, b = 1.0 - 4 * a, c = 0.5 - a * std::log(4 * a);
+    constexpr double a = 0.17883277, b = 1.0 - 4 * a;
+    const double c = 0.5 - a * std::log(4 * a);  // MSVC: std::log not constexpr
     return L <= 1.0 / 12.0 ? std::sqrt(3 * L) : a * std::log(12 * L - b) + c;
 }
 double hlgDecode(double hlg01) {
     const double e = std::max(0.0, sane(hlg01));
-    constexpr double a = 0.17883277, b = 1.0 - 4 * a, c = 0.5 - a * std::log(4 * a);
+    constexpr double a = 0.17883277, b = 1.0 - 4 * a;
+    const double c = 0.5 - a * std::log(4 * a);  // MSVC: std::log not constexpr
     return e <= 0.5 ? e * e / 3.0 : (std::exp((e - c) / a) + b) / 12.0;
 }
 ICtCp linearRec2020ToICtCp(const LinearRgb& lin) {
