@@ -1,0 +1,225 @@
+{
+ "manufacturer": "Cinder & Beam",
+ "name": "Astra PIN142 Pinspot Pro",
+ "shortName": "PIN142",
+ "categories": [
+  "Other"
+ ],
+ "meta": {
+  "authors": [
+   "LUMEN catalog generator"
+  ],
+  "createDate": "2026-12-16",
+  "lastModifyDate": "2026-12-16"
+ },
+ "license": "CC0-1.0",
+ "revision": "1.0",
+ "provenance": {
+  "source": "LUMEN original parametric catalog (fictional brand/model, generated)",
+  "license": "CC0-1.0",
+  "revision": "1.0",
+  "original": true
+ },
+ "comment": "Original generic pinspot definition generated parametrically for LUMEN; Cinder & Beam is a fictional brand and this is not a real product. Zoom 5-6deg theatre optic. Physical values are representative of the fixture class.",
+ "physical": {
+  "dimensions": [
+   123,
+   162,
+   135
+  ],
+  "weight": 0.8,
+  "power": 7,
+  "DMXconnector": "3-pin",
+  "bulb": {
+   "type": "LED",
+   "lumens": 320,
+   "colorTemperature": 4500
+  },
+  "lens": {
+   "name": "Generic optic",
+   "degreesMinMax": [
+    5,
+    6
+   ]
+  }
+ },
+ "availableChannels": {
+  "Dimmer": {
+   "capability": {
+    "type": "Intensity",
+    "brightnessStart": "0%",
+    "brightnessEnd": "100%"
+   }
+  },
+  "Shutter": {
+   "capabilities": [
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      0,
+      15
+     ],
+     "shutterEffect": "Closed"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      16,
+      191
+     ],
+     "shutterEffect": "Strobe",
+     "speedStart": "0.5Hz",
+     "speedEnd": "15Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "shutterEffect": "Pulse",
+     "speedStart": "0.5Hz",
+     "speedEnd": "7.5Hz"
+    },
+    {
+     "type": "ShutterStrobe",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "shutterEffect": "Open"
+    }
+   ]
+  },
+  "Color Temperature": {
+   "capability": {
+    "type": "ColorTemperature",
+    "colorTemperatureStart": "2700K",
+    "colorTemperatureEnd": "6500K"
+   }
+  },
+  "Zoom": {
+   "capability": {
+    "type": "Zoom",
+    "angleStart": "5deg",
+    "angleEnd": "6deg"
+   }
+  },
+  "Control": {
+   "capabilities": [
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      0,
+      31
+     ],
+     "comment": "No function"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      32,
+      63
+     ],
+     "comment": "Lamp on"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      64,
+      95
+     ],
+     "comment": "Lamp off"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      96,
+      127
+     ],
+     "comment": "Reset pan/tilt"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      128,
+      159
+     ],
+     "comment": "Reset all"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      160,
+      191
+     ],
+     "comment": "Fan auto"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      192,
+      223
+     ],
+     "comment": "Fan quiet"
+    },
+    {
+     "type": "Maintenance",
+     "dmxRange": [
+      224,
+      255
+     ],
+     "comment": "Fan full"
+    }
+   ]
+  },
+  "Fan Speed": {
+   "capability": {
+    "type": "Speed",
+    "comment": "Cooling fan speed"
+   }
+  }
+ },
+ "modes": [
+  {
+   "name": "Dimmer 1ch",
+   "shortName": "1ch",
+   "channels": [
+    "Dimmer"
+   ]
+  },
+  {
+   "name": "Simple 4ch",
+   "shortName": "4ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Color Temperature",
+    "Zoom"
+   ]
+  },
+  {
+   "name": "Extended 5ch",
+   "shortName": "5ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Color Temperature",
+    "Zoom",
+    "Fan Speed"
+   ]
+  },
+  {
+   "name": "Full 6ch",
+   "shortName": "6ch",
+   "channels": [
+    "Dimmer",
+    "Shutter",
+    "Color Temperature",
+    "Zoom",
+    "Fan Speed",
+    "Control"
+   ]
+  }
+ ]
+}
