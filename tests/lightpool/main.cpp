@@ -2,6 +2,7 @@
 //   -Iinclude src/lightpool/lightpool.cpp tests/lightpool/main.cpp -o /tmp/lp
 #include "lumen/lightpool/lightpool.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
