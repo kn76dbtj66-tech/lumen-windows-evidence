@@ -1,5 +1,6 @@
 #include "lumen/microgate/microgate.hpp"
 
+#include <iterator>
 #include <algorithm>
 #include <cctype>
 #include <utility>

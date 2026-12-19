@@ -2,6 +2,7 @@
 // arbitration rules. Deterministic: all time is caller-supplied.
 #include "lumen/playback2/playback2.hpp"
 
+#include <iterator>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -1584,6 +1585,35 @@ bool readChase(std::istringstream& in, ChaseConfig& c) {
     return true;
 }
 }  // namespace
+
+void PlaybackEngine::remapParams(
+    const std::map<ParamId, ParamId>& remap) {
+    const auto remapValues = [&remap](ValueMap& values) {
+        ValueMap remapped;
+        // ValueMap iteration is ordered by source ParamId, so the greatest
+        // source id wins on collision. Normal slot remaps are bijective.
+        for (const auto& [oldParam, value] : values) {
+            const auto found = remap.find(oldParam);
+            if (found != remap.end()) {
+                remapped[found->second] = value;
+            }
+        }
+        values = std::move(remapped);
+    };
+
+    for (auto& entry : sequences_) {
+        for (Cue& cue : entry.second.cues) {
+            remapValues(cue.values);
+        }
+    }
+
+    for (auto& entry : execs_) {
+        Runtime& runtime = entry.second;
+        remapValues(runtime.fromValues);
+        remapValues(runtime.targetValues);
+        remapValues(runtime.tempFrom);
+    }
+}
 
 std::string PlaybackEngine::serialize() const {
     std::ostringstream out;

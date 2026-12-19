@@ -1,5 +1,6 @@
 #include "lumen/libpack/libpack.hpp"
 
+#include <iterator>
 #include <algorithm>
 #include <cstdint>
 #include <map>

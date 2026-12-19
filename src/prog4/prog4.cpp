@@ -1,6 +1,7 @@
 // LUMEN prog4 — see include/lumen/prog4/prog4.hpp. Demo/virtual only.
 #include "lumen/prog4/prog4.hpp"
 
+#include <iterator>
 #include <algorithm>
 #include <cctype>
 #include <cmath>

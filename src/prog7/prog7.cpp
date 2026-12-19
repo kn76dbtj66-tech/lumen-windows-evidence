@@ -1,6 +1,7 @@
 // LUMEN prog7 — see include/lumen/prog7/prog7.hpp. Demo/virtual only.
 #include "lumen/prog7/prog7.hpp"
 
+#include <iterator>
 #include <algorithm>
 #include <cctype>
 #include <cmath>

@@ -1,6 +1,7 @@
 // LUMEN prog3 — see include/lumen/prog3/prog3.hpp. Demo/virtual only.
 #include "lumen/prog3/prog3.hpp"
 
+#include <iterator>
 #include <algorithm>
 #include <cctype>
 #include <cstdio>

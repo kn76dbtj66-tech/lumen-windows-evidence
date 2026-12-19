@@ -1,5 +1,6 @@
 #include "lumen/govdata/govdata.hpp"
 
+#include <iterator>
 #include <algorithm>
 #include <array>
 #include <charconv>
