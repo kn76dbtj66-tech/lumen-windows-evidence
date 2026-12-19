@@ -17,6 +17,22 @@ int lumen_stage_canvas_move(LumenStageCanvas* c, int fixtureId, double xM, doubl
 int lumen_stage_canvas_rotate(LumenStageCanvas* c, int fixtureId, double yawDeg);
 int lumen_stage_canvas_hang(LumenStageCanvas* c, int fixtureId, const char* run, double distM);
 int lumen_stage_canvas_distribute(LumenStageCanvas* c, const char* run);
+// Batch over explicit selection: idsJson = "[11,13,17]", op = align-left|
+// align-center-x|align-right|align-back|align-center-z|align-front|
+// distribute-x|distribute-z|mirror-x|mirror-z|nudge|rotate-group.
+// Returns fixtures moved, 0 = rejected atomically (see last_error).
+int lumen_stage_canvas_batch(LumenStageCanvas* c, const char* idsJson,
+                             const char* op, double dx, double dz);
+// Spatial selection: writes JSON id array "[11,13]" into buf, returns
+// hit count; -1 = invalid query (see last_error), 0 = valid, no hits.
+int lumen_stage_canvas_select_rect(LumenStageCanvas* c, double x0, double z0,
+                                   double x1, double z1, char* buf, int bufLen);
+// pointsJson: "[[x,z],...]" freeform lasso (>=3 points, cap 4096).
+int lumen_stage_canvas_select_polygon(LumenStageCanvas* c,
+                                      const char* pointsJson,
+                                      char* buf, int bufLen);
+int lumen_stage_canvas_undo(LumenStageCanvas* c);
+int lumen_stage_canvas_redo(LumenStageCanvas* c);
 void lumen_stage_canvas_set_grid(LumenStageCanvas* c, double gridM, int snap, double angleStepDeg);
 int lumen_stage_canvas_set_venue(LumenStageCanvas* c, const char* kind,
     double stageW, double stageD, double roomW, double roomD,

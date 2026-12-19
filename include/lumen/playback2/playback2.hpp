@@ -383,6 +383,12 @@ public:
     struct Preview { Status status; ValueMap output; std::vector<ParamId> changed; };
     [[nodiscard]] Preview previewGo(ExecId id, double now) const;
 
+    // Remap parameter ids everywhere they are stored: sequence cue values
+    // and live executor runtime snapshots (transition from/to, temp).
+    // Params absent from the map are dropped. Used when the caller's
+    // slot table is rebuilt (patch change).
+    void remapParams(const std::map<ParamId, ParamId>& remap);
+
     // ---- persistence (own text format, versioned) ----
     [[nodiscard]] std::string serialize() const;
     Status deserialize(const std::string& text);  // replaces all state

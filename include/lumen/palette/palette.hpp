@@ -6,8 +6,10 @@
 // bounded recency bonus; keyboard-navigation model; validated action
 // dispatch *intents* (demo only). IT/EN aliases throughout.
 //
-// Safety: dispatch never executes anything. It produces an intent record
-// for a future validated/undoable executor. Physical-output verbs
+// Safety: core dispatch never executes anything. It produces a validated
+// intent record; the bridge executor applies it on the virtual console
+// only (select/recall/GO/blackout/master), snapshot-undoable, and
+// retracts the intent via retract_last() if execution fails. Physical-output verbs
 // (DMX TX, Art-Net/sACN send, RDM, laser) are BLOCKED unconditionally in
 // demo mode. No network, no hardware, no file I/O.
 #include <cstdint>
@@ -98,6 +100,7 @@ public:
     std::size_t count(Kind k) const;
     const Entry* find(const std::string& id) const;
     bool record_use(const std::string& id, std::uint64_t tick);
+    bool set_last_used(const std::string& id, std::uint64_t tick);
     std::vector<Result> search(const Query& q) const;
     std::string export_json() const;   // index dump (escaped), SIM-labelled
 private:
@@ -149,10 +152,81 @@ public:
                            bool confirmed, Intent* out);
     const std::vector<Intent>& log() const { return log_; }
     std::size_t blocked_count() const { return blocked_; }
+    // Undo/redo support: retract the newest intent / restore a retracted one
+    // verbatim (same seq). Neither executes anything; TX stays OFF.
+    bool pop_last(Intent* out);
+    void push_restored(const Intent& in);
 private:
     std::vector<Intent> log_;
     std::uint64_t seq_ = 0;
     std::size_t blocked_ = 0;
+};
+
+// ---- live session: stateful UI-core integration (Nova) -------------------
+// One session owns the index (fed with real show entries by the bridge,
+// e.g. the cueedit cue list, or the labelled demo seed), the last search,
+// keyboard selection, validated dispatch intents with a confirmation gate,
+// and chronological undo/redo of dispatched intents. Core dispatch
+// never executes: an intent is a validated, undoable record (the bridge
+// executes it virtually and reverts its snapshot on undo); undo retracts it
+// and restores the entry recency it changed. Physical verbs stay BLOCKED.
+class Session {
+public:
+    AddError add_entry(Entry e);
+    bool remove_entry(const std::string& id);
+    void clear_entries();
+    void seed_demo();  // demo index + IT search + 1 intent + 1 blocked TX
+    std::size_t entry_count() const { return index_.size(); }
+    std::size_t kind_count(Kind k) const { return index_.count(k); }
+    const Index& index() const { return index_; }
+    bool seeded() const { return seeded_; }
+
+    // Query capped at 128 chars, limit clamped 1..50. Updates results+nav.
+    const std::vector<Result>& search(const std::string& text,
+                                      std::size_t limit = 20);
+    const std::vector<Result>& results() const { return last_; }
+    const std::string& query() const { return query_; }
+    int selected() const { return nav_.selected(); }
+    bool select(int i) { return nav_.select(i); }
+    NavEvent nav(Key k) { return nav_.handle(k); }
+    const Result* selected_result() const;
+
+    // Validated intents. NeedsConfirmation parks a pending intent that
+    // confirm_pending()/cancel_pending() resolves; nothing runs meanwhile.
+    DispatchError dispatch(const std::string& entry_id,
+                           const std::string& verb, bool confirmed);
+    DispatchError dispatch_selected(const std::string& verb, bool confirmed);
+    bool has_pending() const { return pending_.has_value(); }
+    std::string pending_text() const;
+    DispatchError confirm_pending();
+    bool cancel_pending();
+
+    bool undo();
+    bool redo();
+    // Retract newest intent without leaving a redo (execution rollback).
+    bool retract_last();
+    bool can_undo() const { return !undo_.empty(); }
+    bool can_redo() const { return !redo_.empty(); }
+    std::string undo_label() const;
+    std::string redo_label() const;
+    const std::vector<Intent>& intents() const { return dispatcher_.log(); }
+    std::size_t blocked_count() const { return dispatcher_.blocked_count(); }
+    const std::string& last_error() const { return last_error_; }
+
+private:
+    struct Hist { Intent intent; std::uint64_t prev_last_used = 0; };
+    DispatchError do_dispatch(const std::string& id, const std::string& verb,
+                              bool confirmed);
+    Index index_;
+    Dispatcher dispatcher_;
+    Navigator nav_;
+    std::vector<Result> last_;
+    std::string query_;
+    std::string last_error_;
+    std::uint64_t tick_ = 100000;
+    bool seeded_ = false;
+    std::optional<std::pair<std::string, std::string>> pending_;  // id, verb
+    std::vector<Hist> undo_, redo_;
 };
 
 // Synthetic demo show index (labelled SIM everywhere; no real show data).

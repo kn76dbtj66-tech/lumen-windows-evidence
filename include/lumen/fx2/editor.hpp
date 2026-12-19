@@ -9,6 +9,24 @@
 // renderer that turns draft/applied + audio modulation into an in-memory
 // DMX snapshot. DEMO ONLY: snapshots are data, nothing transmits.
 //
+// Grid phase (CP379): the programmer selgrid/progtools phase-x/phase-y
+// preview is consumed here -- applyGridPhases() adopts that ordered
+// fixture selection (ids + normalized grid x/y) and sets each fixture's
+// explicitPhase, switching the draft distribution to Explicit so the
+// phaser evaluation really offsets every fixture by its grid phase.
+// Atomic + undoable (selection/patch/draft restored together).
+//
+// Real patch binding (CP384): bindSelection()/bindPatch() replace the
+// sequential demo patch with the caller's real rig patch (fixture id ->
+// universe/address/attribute channel offsets, e.g. from the ShowEngine
+// fixture list via the bridge) and the Programmer's ordered selection.
+// Validation is atomic: every selected fixture must be patched, patch
+// entries are unique and inside universe 0..31 / channel 1..512
+// (16-bit fine channel included). Grid-phase commits then filter this
+// bound patch -- no sequential demo addresses are ever invented; an
+// unpatched grid fixture refuses the whole send. Snapshot universes
+// grow to cover the bound patch (max 32). TX OFF: data only.
+//
 // Audio modulation consumes a caller-fed feature stream (simulated here;
 // live capture is another slice). Routes map a feature (rms/bass/onset/…)
 // onto an effect parameter (size/speed/phase/track bounds/spread) with
@@ -131,6 +149,15 @@ struct EditResult {
     std::vector<Issue> issues; // errors => nothing changed; warnings ride along
 };
 
+// One fixture's grid phase from progtools phase-x/phase-y: phaseDeg is
+// wrapped to 0..<360, gridX/gridY are the selgrid coordinates 0..1.
+struct GridPhase {
+    int fixtureId = 0;
+    double phaseDeg = 0.0;
+    double gridX = 0.0;
+    double gridY = 0.0;
+};
+
 // ------------------------------------------------------------- editor session
 class EffectEditor {
 public:
@@ -167,6 +194,44 @@ public:
     [[nodiscard]] std::span<const FixtureCtx> selection() const noexcept { return selection_; }
     void setBase(std::vector<double> base) { base_ = std::move(base); }
 
+    // --- real patch / Programmer selection binding (CP384) ---------------
+    // Adopt `selection` (ordered, 1..64, unique positive ids) rendered
+    // through the real `patch` (full rig patch; every selected fixture
+    // must have an entry). Distribution returns to selection order
+    // (spread kept), explicit grid phases cleared. Atomic + undoable.
+    EditResult bindSelection(std::vector<FixtureCtx> selection,
+                             std::vector<PatchEntry> patch);
+    // Replace only the patch mapping (selection/draft kept, e.g. before
+    // a grid-phase send adopts its own selection). Patch entries are
+    // validated; the current selection need not be a subset yet --
+    // selectionPatchedCount() reports how much of it the patch covers.
+    EditResult bindPatch(std::vector<PatchEntry> patch);
+    [[nodiscard]] bool patchBound() const noexcept { return patchBound_; }
+    [[nodiscard]] std::span<const PatchEntry> patch() const noexcept { return patch_; }
+    [[nodiscard]] int selectionPatchedCount() const noexcept;
+    [[nodiscard]] int universes() const noexcept { return universes_; }
+
+    // --- grid phase consumption (progtools phase-x/phase-y) --------------
+    // Adopt `phases` as the ordered selection and drive the draft with
+    // DistributionMode::Explicit (spread 1, offset 0: the grid degrees
+    // are the phase; the spread edit then scales them). `patch` is the
+    // caller-owned real mapping (CP384: validated, every grid fixture
+    // must be patched -- the C ABI filters the bound patch, it never
+    // invents sequential demo addresses). Refuses atomically: empty,
+    // >64 fixtures, duplicate/non-positive ids, non-finite phase, grid
+    // x/y outside 0..1, unpatched/invalid patch entry. Undoable.
+    EditResult applyGridPhases(std::span<const GridPhase> phases,
+                               std::vector<PatchEntry> patch);
+    // Back to selection-order distribution (spread 1), explicit phases
+    // reset, selection/patch kept. Refused when not in grid-phase mode.
+    EditResult clearGridPhases();
+    [[nodiscard]] bool gridPhaseActive() const noexcept {
+        return draft_.distribution.mode == DistributionMode::Explicit;
+    }
+    [[nodiscard]] int gridPhaseCount() const noexcept {
+        return gridPhaseActive() ? static_cast<int>(selection_.size()) : 0;
+    }
+
     // --- clock + rendering (demo snapshot) -------------------------------
     void advance(double dtSec) noexcept;         // phase += speed*rate*dt (draft speed)
     void restartPhase() noexcept { phase_ = 0; }
@@ -198,8 +263,14 @@ public:
     [[nodiscard]] std::string aiExplain() const;
 
 private:
-    struct State { Phaser draft, applied; bool hasApplied = false, dirty = false; std::vector<ModRoute> routes; };
-    [[nodiscard]] State snapshotState() const { return {draft_, applied_, hasApplied_, dirty_, routes_}; }
+    struct State { Phaser draft, applied; bool hasApplied = false, dirty = false;
+                   std::vector<ModRoute> routes;
+                   std::vector<FixtureCtx> selection; std::vector<PatchEntry> patch;
+                   bool patchBound = false; int universes = 1; };
+    [[nodiscard]] State snapshotState() const {
+        return {draft_, applied_, hasApplied_, dirty_, routes_, selection_,
+                patch_, patchBound_, universes_};
+    }
     void restoreState(State s);
     void pushUndo();
     [[nodiscard]] DmxSnapshot render(const Phaser& p, double cyclePhase, double sizeScale,
@@ -208,6 +279,7 @@ private:
 
     std::vector<FixtureCtx> selection_;
     std::vector<PatchEntry> patch_;
+    bool patchBound_ = false;  // patch_ is the real rig patch, not demo
     SelectionBounds bounds_{};
     int universes_ = 1;
     Phaser draft_, applied_;

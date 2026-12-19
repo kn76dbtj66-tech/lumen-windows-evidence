@@ -20,6 +20,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace lumen::stage5 {
@@ -42,6 +43,18 @@ struct Placement {
 };
 
 struct SyncReport { int added = 0, removed = 0, kept = 0, total = 0; };
+
+// Multi-select batch editing (Stage Designer): every op validates the
+// WHOLE selection first (non-empty, unique, all on canvas, finite
+// params) and only then mutates — a bad id rejects the batch atomically,
+// nothing moves. Align/distribute need >=2 / >=3 fixtures. Results go
+// through the same snap + venue clamp + hang-attach as moveFixture, so
+// grid snap may quantize exact alignment (documented, by design).
+enum class BatchOp { AlignLeft, AlignCenterX, AlignRight,
+                     AlignBack, AlignCenterZ, AlignFront,
+                     DistributeX, DistributeZ,
+                     MirrorX, MirrorZ, Nudge, RotateGroup };
+bool batchOpFromString(const std::string& name, BatchOp* out);
 
 struct GraphNode { std::string id, kind, label; Vec3 position; };
 struct GraphEdge { std::string from, to, kind; };
@@ -78,6 +91,35 @@ class StageCanvas {
                    double distAlongM);
   // Evenly hang every fixture on a run (hangPointsAlong); returns count.
   int distributeOnRun(const std::string& runName);
+  // Batch transform over an explicit selection; dx/dz used by Nudge
+  // (metres) and RotateGroup (dx = yaw delta deg about the centroid,
+  // fixture yaw follows). Mirror reflects about the selection centroid
+  // axis and mirrors yaw. Returns fixtures moved, 0 = rejected
+  // (lastError says why, canvas untouched).
+  int batchTransform(const std::vector<int>& fixtureIds, BatchOp op,
+                     double dx = 0, double dz = 0);
+  // Spatial selection queries (rubber-band / lasso in the Stage
+  // Designer): pure queries over placed fixtures, sorted by id, no
+  // placement/history mutation — the result feeds batchTransform.
+  // Rect corners may arrive in any drag direction; edges inclusive.
+  // Polygon is a freeform lasso: >=3 finite points (cap 4096),
+  // even-odd fill (self-intersecting paths select by parity),
+  // boundary counts as inside. Invalid input returns empty and sets
+  // lastError; a valid query with no hits returns empty, error clear.
+  std::vector<int> selectInRect(double x0, double z0, double x1, double z1);
+  std::vector<int> selectInPolygon(
+      const std::vector<std::pair<double, double>>& pointsXZ);
+  // Undo/redo of placement edits (move/rotate/hang/distribute/batch),
+  // snapshot stack capped at 64, labelled. Venue/truss rebuild, patch
+  // removal and project load clear history (placements would no longer
+  // match the geometry they were recorded against).
+  bool undo(); bool redo();
+  bool canUndo() const { return !undo_.empty(); }
+  bool canRedo() const { return !redo_.empty(); }
+  std::string undoLabel() const { return undo_.empty() ? "" : undo_.back().label; }
+  std::string redoLabel() const { return redo_.empty() ? "" : redo_.back().label; }
+  size_t undoDepth() const { return undo_.size(); }
+  size_t redoDepth() const { return redo_.size(); }
   void setGrid(double gridM, bool enabled, double angleStepDeg = 15);
   // Grid line positions (x lines, z lines) inside venue bounds, capped.
   std::vector<double> gridLinesX() const;
@@ -110,6 +152,11 @@ class StageCanvas {
   const std::string& lastError() const { return error_; }
 
  private:
+  struct HistoryEntry { std::string label;
+                        std::map<int, Placement> placements; };
+  void pushHistory(const std::string& label);
+  void clearHistory() { undo_.clear(); redo_.clear(); }
+  void applyMove(Placement& p, double xM, double zM);  // snap/clamp/hang
   void rebuildDefaultTruss();
   void clampPlacement(Placement& p) const;
   double floorHeightAt(double x, double z) const;  // stage top or 0
@@ -123,6 +170,7 @@ class StageCanvas {
   bool snap_ = true;
   double angleStep_ = 15;
   std::string error_;
+  std::vector<HistoryEntry> undo_, redo_;
 };
 
 } // namespace lumen::stage5
