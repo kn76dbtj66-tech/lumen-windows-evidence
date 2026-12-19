@@ -233,11 +233,24 @@ public:
     bool canUndo() const { return !undo_.empty(); }
     bool canRedo() const { return !redo_.empty(); }
 
-    // AI hooks (preview intent + Teach feedback; never direct output).
+    // AI hooks (read/suggest/preview/apply/teach/explain; never direct
+    // output). read = search()/stats()/examples(); suggest =
+    // proposeForSituation(); preview = proposeApply(); apply =
+    // applyIntent(); teach = teach(); explain = explainIntent().
     Intent proposeApply(std::string_view id) const;
     // Best accepted/rated example for a situation (deterministic tie-breaks);
     // rejected examples are never proposed.
     Intent proposeForSituation(Situation situation, int minRating = 0) const;
+    // Apply hook: the only mutation an AI intent may cause here is
+    // recording the use of a validated example (usageCount/updatedDay,
+    // undoable). Rejected, locked or missing examples and out-of-range
+    // days are refused with an invalid intent and no mutation. Physical
+    // output stays BLOCKED and requiresOutputEnable stays true: applying
+    // a teach example never drives DMX/network/laser output.
+    Intent applyIntent(std::string_view id, int day);
+    // Explain hook: announce() inputs (session/situation/rating/feedback)
+    // plus the preview intent verdict, confidence and safety envelope.
+    std::string explainIntent(std::string_view id) const;
     bool teach(std::string_view id, bool accepted, bool edited = false);
     TeachStats teachStats() const { return teach_; }
 

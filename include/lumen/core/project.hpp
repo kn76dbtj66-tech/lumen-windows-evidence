@@ -27,6 +27,11 @@ public:
     std::string name = "Untitled Show";
     PatchManager patch;
     Console console;
+    // Opaque executor-layer state (pages/faders/group masters/sequences),
+    // produced and consumed by the engine layer; core only stores it so
+    // the .lumen envelope (checksum included) carries it. Empty = none
+    // saved (older show files load unchanged).
+    std::string executorState;
 
     [[nodiscard]] json::Value toJson() const;          // full envelope w/ checksum
     ProjectResult fromJson(const json::Value& envelope); // verifies checksum, migrates

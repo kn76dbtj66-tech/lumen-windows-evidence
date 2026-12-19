@@ -194,6 +194,8 @@ Value Project::toJson() const {
     }
     payload.set("executors", std::move(executors));
     payload.set("activeSequenceId", Value(console.activeSequenceId));
+    if (!executorState.empty())
+        payload.set("executorState", Value(executorState));
 
     Value envelope(Value::Object{});
     envelope.set("format", Value("lumen"));
@@ -335,6 +337,9 @@ ProjectResult Project::fromJson(const Value& envelope) {
     fresh.console.executors.setExecutors(std::move(executors));
     fresh.console.activeSequenceId =
         payload.find("activeSequenceId") ? payload.find("activeSequenceId")->asInt(1) : 1;
+    fresh.executorState = payload.find("executorState")
+                              ? payload.find("executorState")->asString()
+                              : "";
 
     *this = std::move(fresh);
     return ProjectResult::success();

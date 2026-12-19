@@ -1,5 +1,6 @@
 #include "lumen/dirdata/dirdata.hpp"
 
+#include <cmath>
 #include <algorithm>
 #include <charconv>
 #include <system_error>

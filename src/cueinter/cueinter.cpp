@@ -1,5 +1,6 @@
 #include "lumen/cueinter/cueinter.hpp"
 
+#include <iterator>
 #include <algorithm>
 #include <charconv>
 #include <cstdint>

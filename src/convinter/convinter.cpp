@@ -1,5 +1,6 @@
 #include "lumen/convinter/convinter.hpp"
 
+#include <iterator>
 #include <algorithm>
 #include <charconv>
 #include <cctype>
