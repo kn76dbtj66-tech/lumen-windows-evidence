@@ -122,6 +122,9 @@ void EffectEditor::createEffect(Phaser draft) {
 void EffectEditor::restoreState(State s) {
     draft_ = std::move(s.draft); applied_ = std::move(s.applied);
     hasApplied_ = s.hasApplied; dirty_ = s.dirty; routes_ = std::move(s.routes);
+    selection_ = std::move(s.selection); patch_ = std::move(s.patch);
+    patchBound_ = s.patchBound; universes_ = std::clamp(s.universes, 1, 32);
+    bounds_ = SelectionBounds::compute(selection_);
     smoothed_.assign(routes_.size(), 0.0);
 }
 void EffectEditor::pushUndo() {
@@ -256,6 +259,161 @@ bool EffectEditor::removeFromSelection(int fixtureId) {
                            [&](const FixtureCtx& s) { return s.fixtureId == fixtureId; });
     if (it == selection_.end()) return false;
     selection_.erase(it); setSelection(selection_); return true;
+}
+
+// ------------------------------------------- real patch binding (CP384)
+namespace {
+// Validate patch entries alone; returns "" or the refusal reason.
+// Universe is the 0-based snapshot index (UI shows universe+1).
+std::string patchError(const std::vector<PatchEntry>& patch) {
+    if (patch.empty()) return "patch: nessuna fixture patchata";
+    if (patch.size() > 4096) return "patch: troppe fixture (max 4096)";
+    for (std::size_t i = 0; i < patch.size(); ++i) {
+        const PatchEntry& pe = patch[i];
+        if (pe.fixtureId <= 0) return "patch: id fixture non positivo";
+        for (std::size_t j = 0; j < i; ++j)
+            if (patch[j].fixtureId == pe.fixtureId)
+                return "patch: fixture duplicata " + std::to_string(pe.fixtureId);
+        if (pe.universe < 0 || pe.universe > 31)
+            return "patch: universo fuori 1..32 (fixture " +
+                   std::to_string(pe.fixtureId) + ")";
+        if (pe.startChannel < 1 || pe.startChannel > 512)
+            return "patch: indirizzo fuori 1..512 (fixture " +
+                   std::to_string(pe.fixtureId) + ")";
+        for (std::size_t c = 0; c < pe.channels.size(); ++c) {
+            const AttrChannel& ch = pe.channels[c];
+            for (std::size_t k = 0; k < c; ++k)
+                if (pe.channels[k].attribute == ch.attribute)
+                    return "patch: attributo duplicato (fixture " +
+                           std::to_string(pe.fixtureId) + ")";
+            if (ch.offset < 0 ||
+                pe.startChannel + ch.offset + (ch.bits16 ? 1 : 0) > 512)
+                return "patch: canale oltre 512 (fixture " +
+                       std::to_string(pe.fixtureId) + ")";
+        }
+    }
+    return "";
+}
+int patchUniverses(const std::vector<PatchEntry>& patch) {
+    int n = 1;
+    for (const auto& pe : patch) n = std::max(n, pe.universe + 1);
+    return std::clamp(n, 1, 32);
+}
+bool patched(const std::vector<PatchEntry>& patch, int fixtureId) {
+    for (const auto& pe : patch) if (pe.fixtureId == fixtureId) return true;
+    return false;
+}
+} // namespace
+
+int EffectEditor::selectionPatchedCount() const noexcept {
+    int n = 0;
+    for (const auto& f : selection_) if (patched(patch_, f.fixtureId)) ++n;
+    return n;
+}
+
+EditResult EffectEditor::bindPatch(std::vector<PatchEntry> patch) {
+    if (const std::string err = patchError(patch); !err.empty())
+        return {false, {{true, err}}};
+    pushUndo();
+    universes_ = std::max(universes_, patchUniverses(patch));
+    patch_ = std::move(patch);
+    patchBound_ = true;
+    dirty_ = true;
+    return {true, {}};
+}
+
+EditResult EffectEditor::bindSelection(std::vector<FixtureCtx> selection,
+                                       std::vector<PatchEntry> patch) {
+    auto bad = [](const std::string& m) { return EditResult{false, {{true, m}}}; };
+    if (selection.empty()) return bad("selezione Programmer vuota");
+    if (selection.size() > 64) return bad("selezione: max 64 fixture");
+    if (const std::string err = patchError(patch); !err.empty()) return bad(err);
+    for (std::size_t i = 0; i < selection.size(); ++i) {
+        const int id = selection[i].fixtureId;
+        if (id <= 0) return bad("selezione: id fixture non positivo");
+        for (std::size_t j = 0; j < i; ++j)
+            if (selection[j].fixtureId == id)
+                return bad("selezione: fixture duplicata " + std::to_string(id));
+        if (!patched(patch, id))
+            return bad("fixture " + std::to_string(id) +
+                       " non nella patch reale: collegamento rifiutato");
+        if (!std::isfinite(selection[i].x) || !std::isfinite(selection[i].y))
+            return bad("selezione: coordinate non finite");
+        selection[i].explicitPhase = 0.0;
+    }
+    pushUndo();
+    universes_ = std::max(universes_, patchUniverses(patch));
+    patch_ = std::move(patch);
+    patchBound_ = true;
+    setSelection(std::move(selection));
+    draft_.distribution.mode = DistributionMode::Selection;
+    draft_.distribution.offset = 0.0;
+    dirty_ = true;
+    return {true, {}};
+}
+
+// ------------------------------------------------------- grid phase (CP379)
+EditResult EffectEditor::applyGridPhases(std::span<const GridPhase> phases,
+                                         std::vector<PatchEntry> patch) {
+    auto bad = [](const char* m) { return EditResult{false, {{true, m}}}; };
+    if (phases.empty()) return bad("grid phase: nessuna fixture");
+    if (phases.size() > 64) return bad("grid phase: max 64 fixture");
+    std::vector<FixtureCtx> sel;
+    sel.reserve(phases.size());
+    for (const auto& g : phases) {
+        if (g.fixtureId <= 0) return bad("grid phase: id fixture non positivo");
+        if (!std::isfinite(g.phaseDeg)) return bad("grid phase: fase non finita");
+        if (!std::isfinite(g.gridX) || !std::isfinite(g.gridY) ||
+            g.gridX < 0.0 || g.gridX > 1.0 || g.gridY < 0.0 || g.gridY > 1.0)
+            return bad("grid phase: coordinate x/y fuori 0..1");
+        for (const auto& s : sel)
+            if (s.fixtureId == g.fixtureId)
+                return bad("grid phase: fixture duplicata");
+        FixtureCtx f;
+        f.fixtureId = g.fixtureId;
+        f.x = g.gridX; f.y = g.gridY; f.z = 0.0;  // normalized selgrid coords
+        f.explicitPhase = wrapPhase(g.phaseDeg / 360.0);
+        sel.push_back(f);
+    }
+    // CP384: the patch is the caller's real mapping, never invented
+    // here -- every grid fixture must be patched, entries valid.
+    if (const std::string err = patchError(patch); !err.empty()) return bad(err.c_str());
+    for (const auto& g : phases)
+        if (!patched(patch, g.fixtureId))
+            return bad(("fixture " + std::to_string(g.fixtureId) +
+                        " non nella patch reale: invio fase rifiutato").c_str());
+    Phaser next = draft_;
+    next.distribution.mode = DistributionMode::Explicit;
+    next.distribution.spread = 1.0;
+    next.distribution.offset = 0.0;
+    next.distribution.from = 0.0;
+    next.distribution.to = 1.0;
+    next.distribution.reverse = false;
+    // Validate the tentative draft as a whole; atomic on error.
+    Phaser saved = draft_; draft_ = next;
+    auto issues = validateDraft();
+    draft_ = saved;
+    if (hasErrors(issues)) return {false, issues};
+    pushUndo();
+    draft_ = std::move(next);
+    universes_ = std::max(universes_, patchUniverses(patch));
+    patch_ = std::move(patch);
+    patchBound_ = true;
+    setSelection(std::move(sel));  // fixes index/count + bounds
+    dirty_ = true;
+    return {true, issues};
+}
+
+EditResult EffectEditor::clearGridPhases() {
+    if (!gridPhaseActive())
+        return {false, {{true, "grid phase: non attiva"}}};
+    pushUndo();
+    draft_.distribution.mode = DistributionMode::Selection;
+    draft_.distribution.spread = 1.0;
+    draft_.distribution.offset = 0.0;
+    for (auto& f : selection_) f.explicitPhase = 0.0;
+    dirty_ = true;
+    return {true, {}};
 }
 
 void EffectEditor::advance(double dtSec) noexcept {

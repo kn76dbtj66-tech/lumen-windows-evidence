@@ -87,7 +87,7 @@ set(MODULES_ALL
  trackstruct trigger unimap updroll usbaudpi usbupd userdata usrinter usrrobust venue venuedata 
  venueinter venuerobust videng video2 videodata vidinter vidrobust vidshare viewports viz2 vocal 
  voice voiceconv voiceui warp wavetl windata winevid winevidence wininter winqa winrobust winstall 
- winuia workspace xchgdata xchginter xchgrobust ledwalldepth presetdepth colordepth scheddepth engine2 trussdepth gobodepth fxnodedepth faildepth optdepth sessdepth swapdepth autodepth chandepth binddepth sitdepth automodepth capdepth nldepth lookdepth tempdepth netdepth camdepth scriptdepth beamdepth plistdepth archdepth tierdepth teachdepth dlgdepth traindepth viddepth gdtfdepth diffdepth mvrdepth artrxdepth bmpdepth sacnrxdepth netreddepth ltcdepth warpdepth hazedepth modeldepth sharedepth gendepth surfdepth sqldepth pixdepth griddepth )
+ winuia workspace xchgdata xchginter xchgrobust ledwalldepth presetdepth colordepth scheddepth engine2 trussdepth gobodepth fxnodedepth faildepth optdepth sessdepth swapdepth autodepth chandepth binddepth sitdepth automodepth capdepth nldepth lookdepth tempdepth netdepth camdepth scriptdepth beamdepth plistdepth archdepth tierdepth teachdepth dlgdepth traindepth viddepth gdtfdepth diffdepth mvrdepth artrxdepth bmpdepth sacnrxdepth netreddepth ltcdepth warpdepth hazedepth modeldepth sharedepth gendepth surfdepth sqldepth pixdepth griddepth checkdepth gatedepth clone home progtools finedepth handdepth arcdepth )
 set(DEPS_audio4 audio3)
 set(DEPS_camera_ai audio modules)
 set(DEPS_cmd3 cmd2)
@@ -158,7 +158,7 @@ set(DEPS_director6 director5)
 set(DEPS_director7 director6)
 set(DEPS_director8 director7)
 set(DEPS_director9 director8)
-set(DEPS_engine ai audio core)
+set(DEPS_engine ai audio core attrdata paldata progdata beatdata macrodata tcdata teachdata userdata clone home progtools playback2)
 set(DEPS_fix2 fixtures)
 set(DEPS_fix3 fix2 fixtures)
 set(DEPS_fix4 fix2 fixtures)
@@ -319,6 +319,11 @@ set(DEPS_surfdepth surfmap midisurf)
 set(DEPS_sqldepth persist)
 set(DEPS_pixdepth led2)
 set(DEPS_griddepth patch2)
+set(DEPS_checkdepth rigcheck)
+set(DEPS_gatedepth mcp3)
+set(DEPS_finedepth teach teach2)
+set(DEPS_handdepth converse2)
+set(DEPS_arcdepth director4 audio6)
 set(DEPS_stage10 modules)
 set(DEPS_stage11 modules)
 set(DEPS_stage12 modules)
@@ -416,6 +421,15 @@ foreach(m IN LISTS TEST_MODULES)
     add_test(NAME ${m} COMMAND test_${m})
   endif()
 endforeach()
+# v39: synced tests/engine/main.cpp calls runExecutorOutputTests /
+# runShowExecutorTests / runCApiExecutorTests defined in sibling TUs.
+if(TARGET test_engine)
+  foreach(_tu IN ITEMS executor_output_tests c_api_executor_tests show_executor_stub)
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/engine/${_tu}.cpp)
+      target_sources(test_engine PRIVATE tests/engine/${_tu}.cpp)
+    endif()
+  endforeach()
+endif()
 if(TRUE)  # catalog test in every chunk (depth S05.01 conversion)
   foreach(d IN ITEMS core fixtures modules ai)
     if(NOT TARGET lumen_${d})
@@ -599,7 +613,7 @@ endif()
 # fxeditdepth/execdepth/cuedepth/seldepth/ledwalldepth/cmddata/colordepth tests are not
 # tests/<module>/main.cpp of fx2/engine/cuedata/selsync and netdata is
 # even, so force them into chunk1. One green chunk1 job then
-# evidences every peso450 row (67 depth rows incl. sqldepth/pixdepth/griddepth) (catalog already runs in every chunk;
+# evidences every peso487 row (72 depth rows incl. sqldepth/pixdepth/griddepth/checkdepth/gatedepth/finedepth/handdepth/arcdepth) (catalog already runs in every chunk;
 # teach/dir/patch/pal/macro/user/outdata/fx2/engine/tcdata/beatdata/
 # selsync/auddata/presetdepth are chunk1 modules).
 if(LUMEN_EVIDENCE_CHUNK STREQUAL "1" OR LUMEN_EVIDENCE_CHUNK STREQUAL "")
@@ -1097,6 +1111,83 @@ if(LUMEN_EVIDENCE_CHUNK STREQUAL "1" OR LUMEN_EVIDENCE_CHUNK STREQUAL "")
     add_executable(test_griddepth tests/griddepth/main.cpp)
     target_link_libraries(test_griddepth PRIVATE lumen_griddepth)
     add_test(NAME griddepth COMMAND test_griddepth)
+  endif()
+  # checkdepth S30.03 peso7 CP521 Nova: module appended tail idx709 chunk1
+  # native, DEPS_checkdepth=rigcheck (direct includes
+  # rigcheck/checklist.hpp + rigcheck/diagnostics.hpp; rigcheck idx533
+  # chunk1 native but src/include/tests absent remote, synced in v39 batch).
+  # gatedepth S32.03 peso7 CP522 Vega: module appended tail idx710 chunk0,
+  # DEPS_gatedepth=mcp3 (direct include mcp3/mcp3.hpp; mcp3 idx369 chunk1
+  # native DEPS core security, src/tests absent remote, synced in v39
+  # batch with security src closure); force lib+test into chunk1.
+  # clone idx711/home idx712/progtools idx713 appended tail: new engine
+  # closure deps of synced show_engine.cpp (DEPS_engine extended v39),
+  # lib-only in evidence tree (no tests pushed).
+  if(NOT TARGET lumen_gatedepth)
+    file(GLOB SRC_gatedepth src/gatedepth/*.cpp)
+    if(SRC_gatedepth)
+      add_library(lumen_gatedepth STATIC ${SRC_gatedepth})
+      if(TARGET lumen_mcp3)
+        target_link_libraries(lumen_gatedepth PUBLIC lumen_mcp3)
+      endif()
+    endif()
+  endif()
+  if(NOT TARGET test_gatedepth AND TARGET lumen_gatedepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/gatedepth/main.cpp)
+    add_executable(test_gatedepth tests/gatedepth/main.cpp)
+    target_link_libraries(test_gatedepth PRIVATE lumen_gatedepth)
+    add_test(NAME gatedepth COMMAND test_gatedepth)
+  endif()
+  # finedepth S28.06 peso8 CP523 Vega: module appended tail idx714 chunk0,
+  # DEPS_finedepth=teach teach2 (direct includes teach/teach.hpp +
+  # teach2/contextual.hpp + teach2/quality.hpp; teach idx607 chunk1 native,
+  # teach2 idx608 chunk0 lib created above in this forced block for
+  # teachdepth, both src/include/tests already remote); force lib+test
+  # into chunk1 linking lumen_teach + lumen_teach2.
+  if(NOT TARGET lumen_finedepth)
+    file(GLOB SRC_finedepth src/finedepth/*.cpp)
+    if(SRC_finedepth)
+      add_library(lumen_finedepth STATIC ${SRC_finedepth})
+      foreach(_d IN ITEMS teach teach2)
+        if(TARGET lumen_${_d})
+          target_link_libraries(lumen_finedepth PUBLIC lumen_${_d})
+        endif()
+      endforeach()
+    endif()
+  endif()
+  if(NOT TARGET test_finedepth AND TARGET lumen_finedepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/finedepth/main.cpp)
+    add_executable(test_finedepth tests/finedepth/main.cpp)
+    target_link_libraries(test_finedepth PRIVATE lumen_finedepth)
+    add_test(NAME finedepth COMMAND test_finedepth)
+  endif()
+  # handdepth S41.03 peso8 CP524 Nova: module appended tail idx715 chunk1
+  # native, DEPS_handdepth=converse2 (direct include converse2/converse2.hpp;
+  # converse2 idx111 chunk1 DEPS converse idx100 DEPS copilot+engine, all
+  # already in chunk1 closure, no forced block needed).
+  # arcdepth S29.06 peso7 CP526 Vega: module appended tail idx716 chunk0,
+  # DEPS_arcdepth=director4 audio6 (direct includes director4/arc.hpp +
+  # audio6/setlist.hpp; director4 idx199 chunk1 native, audio6 idx36 chunk0
+  # src/include/tests already remote); force lib+test into chunk1.
+  if(NOT TARGET lumen_audio6)
+    file(GLOB SRC_audio6 src/audio6/*.cpp)
+    if(SRC_audio6)
+      add_library(lumen_audio6 STATIC ${SRC_audio6})
+    endif()
+  endif()
+  if(NOT TARGET lumen_arcdepth)
+    file(GLOB SRC_arcdepth src/arcdepth/*.cpp)
+    if(SRC_arcdepth)
+      add_library(lumen_arcdepth STATIC ${SRC_arcdepth})
+      foreach(_d IN ITEMS director4 audio6)
+        if(TARGET lumen_${_d})
+          target_link_libraries(lumen_arcdepth PUBLIC lumen_${_d})
+        endif()
+      endforeach()
+    endif()
+  endif()
+  if(NOT TARGET test_arcdepth AND TARGET lumen_arcdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/arcdepth/main.cpp)
+    add_executable(test_arcdepth tests/arcdepth/main.cpp)
+    target_link_libraries(test_arcdepth PRIVATE lumen_arcdepth)
+    add_test(NAME arcdepth COMMAND test_arcdepth)
   endif()
 endif()
 foreach(t IN ITEMS ai fixtures catalog i18n engine teach)

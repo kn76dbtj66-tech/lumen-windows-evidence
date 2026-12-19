@@ -700,10 +700,10 @@ int main() {
          "project placement restored");
     NEAR(cv2.placement(1)->yawDeg, 45, 1e-9, "project yaw restored");
     CHECK(cv2.fixtures().at(9).universe == 2, "project patch meta restored");
-    CHECK(cv.saveToFile((std::filesystem::temp_directory_path() / "lumen_stage_canvas_test.json").string(), &err),
+    CHECK(cv.saveToFile("/tmp/lumen_stage_canvas_test.json", &err),
           "project atomic file save");
     StageCanvas cv3;
-    CHECK(cv3.loadFromFile((std::filesystem::temp_directory_path() / "lumen_stage_canvas_test.json").string(), &err),
+    CHECK(cv3.loadFromFile("/tmp/lumen_stage_canvas_test.json", &err),
           "project file load");
     CHECK(cv3.placements().size() == cv.placements().size(),
           "file round-trip fixture count");
@@ -719,6 +719,124 @@ int main() {
           "state JSON zones/runs/grid/graph/disclaimer");
   }
 
+
+  // ----------------------- batch multi-select + undo/redo (Stage Designer)
+  {
+    StageCanvas cv;
+    std::vector<CanvasFixture> patch;
+    for (int i = 1; i <= 4; ++i) {
+      CanvasFixture f; f.id = i; f.name = "F" + std::to_string(i);
+      f.universe = 1; f.address = 1 + (i - 1) * 16; f.footprint = 16;
+      patch.push_back(f);
+    }
+    cv.syncPatch(patch);
+    cv.setGrid(0.25, false, 15);  // exact math, no snap quantization
+    cv.moveFixture(1, 0, -4); cv.moveFixture(2, 1, -2);
+    cv.moveFixture(3, 3, -6); cv.moveFixture(4, 6, -4);
+    auto X = [&](int id) { return cv.placement(id)->position.x; };
+    auto Z = [&](int id) { return cv.placement(id)->position.z; };
+    // Atomic rejection: bad/duplicate/empty/too-few/non-finite move nothing.
+    CHECK(cv.batchTransform({1, 99}, BatchOp::AlignLeft) == 0 &&
+          X(1) == 0 && contains(cv.lastError(), "nothing moved"),
+          "batch unknown id rejected atomically");
+    CHECK(cv.batchTransform({1, 1}, BatchOp::AlignLeft) == 0, "batch dup rejected");
+    CHECK(cv.batchTransform({}, BatchOp::Nudge, 1, 0) == 0, "batch empty rejected");
+    CHECK(cv.batchTransform({1, 2}, BatchOp::DistributeX) == 0,
+          "distribute needs >=3");
+    CHECK(cv.batchTransform({1}, BatchOp::AlignLeft) == 0, "align needs >=2");
+    CHECK(cv.batchTransform({1, 2}, BatchOp::Nudge,
+                            std::numeric_limits<double>::quiet_NaN(), 0) == 0 &&
+          X(1) == 0, "batch non-finite rejected");
+    BatchOp parsed;
+    CHECK(batchOpFromString("distribute-x", &parsed) &&
+          parsed == BatchOp::DistributeX, "batch op parse");
+    CHECK(!batchOpFromString("explode", &parsed), "batch op unknown rejected");
+    // Distribute X: 0,1,3,6 -> 0,2,4,6 (order preserved by current x).
+    CHECK(cv.batchTransform({4, 2, 1, 3}, BatchOp::DistributeX) == 4,
+          "distribute-x moves 4");
+    NEAR(X(1), 0, 1e-9, "distribute keeps min"); NEAR(X(2), 2, 1e-9, "distribute 2");
+    NEAR(X(3), 4, 1e-9, "distribute 3"); NEAR(X(4), 6, 1e-9, "distribute keeps max");
+    CHECK(cv.undo() && X(2) == 1 && X(3) == 3, "undo distribute restores");
+    CHECK(cv.canRedo() && cv.redo() && X(2) == 2, "redo distribute reapplies");
+    // Align front (max z = -2) + undo label/depth in state JSON.
+    CHECK(cv.batchTransform({1, 2, 3}, BatchOp::AlignFront) == 3 &&
+          Z(1) == -2 && Z(3) == -2 && Z(4) == -4, "align-front selection only");
+    CHECK(contains(cv.stateJson(), "\"history\"") &&
+          contains(cv.stateJson(), "align-front"), "state JSON history+label");
+    CHECK(cv.undo() && Z(1) == -4, "undo align-front");
+    // Mirror X about centroid (x 0,2,4,6 -> cx 3): 1<->6, 2<->4; yaw flips.
+    cv.rotateFixture(1, 30);
+    CHECK(cv.batchTransform({1, 2, 3, 4}, BatchOp::MirrorX) == 4 &&
+          X(1) == 6 && X(4) == 0 && X(2) == 4 && X(3) == 2,
+          "mirror-x about centroid");
+    NEAR(cv.placement(1)->yawDeg, -30, 1e-9, "mirror-x flips yaw");
+    CHECK(cv.undo() && X(1) == 0, "undo mirror");
+    // Rotate group +90 deg about centroid (3,-4): (0,-4)->(3,-7) for #1.
+    CHECK(cv.batchTransform({1, 2, 3, 4}, BatchOp::RotateGroup, 90) == 4,
+          "rotate-group 90");
+    NEAR(X(1), 3, 1e-9, "rotate-group x"); NEAR(Z(1), -7, 1e-9, "rotate-group z");
+    CHECK(cv.undo(), "undo rotate-group");
+    // Nudge single + new edit clears redo branch.
+    CHECK(cv.batchTransform({2}, BatchOp::Nudge, 0.5, -0.5) == 1 &&
+          X(2) == 2.5 && Z(2) == -2.5, "nudge single fixture");
+    CHECK(!cv.canRedo(), "fresh edit clears redo");
+    // Single move is undoable too; venue rebuild clears history.
+    CHECK(cv.moveFixture(2, -3, -3) && cv.undo() && X(2) == 2.5,
+          "undo single move");
+    CHECK(cv.canUndo(), "history present before venue change");
+    CHECK(cv.setVenue("club", 0, 0, 0, 0, 0, 0) && !cv.canUndo() &&
+          !cv.undo(), "venue rebuild clears history");
+  }
+
+
+  // Spatial selection: rubber-band rect + freeform lasso (pure query,
+  // feeds batchTransform; no placement/history mutation).
+  {
+    StageCanvas cv;
+    std::vector<CanvasFixture> patch;
+    for (int i = 1; i <= 5; ++i) {
+      CanvasFixture f; f.id = i; f.name = "S" + std::to_string(i);
+      f.universe = 1; f.address = 1 + (i - 1) * 16; f.footprint = 16;
+      patch.push_back(f);
+    }
+    cv.syncPatch(patch);
+    cv.setGrid(0.25, false, 15);
+    cv.moveFixture(1, -4, -4); cv.moveFixture(2, -2, -4);
+    cv.moveFixture(3, 0, -4);  cv.moveFixture(4, 2, -4);
+    cv.moveFixture(5, 0, -1);
+    const size_t histBefore = cv.undoDepth();
+    CHECK(cv.selectInRect(-5, -5, -1, -3) ==
+              std::vector<int>({1, 2}), "rect select left pair");
+    CHECK(cv.selectInRect(-1, -3, -5, -5) ==
+              std::vector<int>({1, 2}), "rect any drag direction");
+    CHECK(cv.selectInRect(-4, -4, 2, -4) ==
+              std::vector<int>({1, 2, 3, 4}), "rect edges inclusive");
+    CHECK(cv.selectInRect(10, 10, 12, 12).empty() &&
+          cv.lastError().empty(), "rect no hits is valid empty");
+    CHECK(cv.selectInRect(0, 0, std::numeric_limits<double>::quiet_NaN(), 1)
+                  .empty() && contains(cv.lastError(), "non-finite"),
+          "rect non-finite refused");
+    // Triangle lasso around #3/#5, excluding the rest of the row.
+    CHECK(cv.selectInPolygon({{-1, -5}, {1, -5}, {0, 0}}) ==
+              std::vector<int>({3, 5}), "lasso triangle select");
+    // Boundary counts: #2 exactly on the left edge x=-2.
+    CHECK(cv.selectInPolygon({{-2, -5}, {1, -5}, {1, -3}, {-2, -3}}) ==
+              std::vector<int>({2, 3}), "lasso boundary inclusive");
+    CHECK(cv.selectInPolygon({{0, 0}, {1, 1}}).empty() &&
+          contains(cv.lastError(), ">= 3"), "lasso <3 points refused");
+    CHECK(cv.selectInPolygon({{0, 0}, {1, 0},
+              {std::numeric_limits<double>::infinity(), 1}}).empty() &&
+          contains(cv.lastError(), "non-finite"), "lasso non-finite refused");
+    std::vector<std::pair<double, double>> huge(4097, {0, 0});
+    CHECK(cv.selectInPolygon(huge).empty() &&
+          contains(cv.lastError(), "cap 4096"), "lasso point cap refused");
+    CHECK(cv.undoDepth() == histBefore, "selection does not touch history");
+    // Selection feeds the atomic batch directly.
+    auto picked = cv.selectInRect(-5, -5, 1, -3);
+    CHECK(cv.batchTransform(picked, BatchOp::AlignFront) == 3,
+          "rect selection feeds batch");
+  }
+
   // Perf smoke: capped coverage grid + big session build stay snappy.
   auto t0 = std::chrono::steady_clock::now();
   auto perfGrid = coverageGrid(rigFocus, rig, -10, 10, -12, 4, 0.1, 0.25);
@@ -731,7 +849,7 @@ int main() {
   // F1: oversize sparse canvas rejected by stat cap, named error.
   {
     namespace fs = std::filesystem;
-    const std::string big = (std::filesystem::temp_directory_path() / "lumen_stage_canvas_big.json").string();
+    const std::string big = "/tmp/lumen_stage_canvas_big.json";
     { std::ofstream f(big, std::ios::binary); }
     fs::resize_file(big, kMaxCanvasFileBytes + 1);
     StageCanvas cvBig; std::string err;

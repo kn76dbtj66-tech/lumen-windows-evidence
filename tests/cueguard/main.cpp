@@ -1,4 +1,6 @@
+#include "lumen/cueedit/cueedit.hpp"
 #include "lumen/cueguard/cueguard.hpp"
+#include "lumen/cueguard/cueguard_cueedit.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -195,6 +197,230 @@ int main() {
     CHECK(template_result.missing_count() == 0);
     CHECK(std::all_of(template_result.checks.begin(), template_result.checks.end(),
         [](const TemplateCheck& item) { return item.present; }));
+
+    // --- CueListGuard over the real cueedit list (no virtual model) ---
+    {
+        using namespace lumen::cueedit;
+        CueListEditor ed;
+        Timing def; def.fade_out = 4.0;
+        CHECK(ed.set_defaults(def));
+        lumen::cueedit::Cue a; a.number = 1; a.label = "Intro"; a.timing.fade_in = 2.0;
+        lumen::cueedit::Cue b; b.number = 2; b.label = "Verse";
+        lumen::cueedit::Cue c; c.number = 3.5; c.label = "Chorus";
+        CHECK(ed.append(a) && ed.append(b) && ed.append(c));
+        ed.clear_history();
+
+        CueListGuard guard;
+        CHECK(!guard.attached() && guard.project().cues.empty());
+        CHECK(!guard.set_strobe(0, 12.0));  // detached: refused
+        guard.attach(&ed);
+        CHECK(guard.attached());
+        CueList proj = guard.project();
+        CHECK(proj.cues.size() == 3);
+        CHECK(proj.cues[0].id == "Q1" && proj.cues[2].id == "Q3.5");
+        CHECK(proj.cues[0].name == "Intro" && proj.cues[2].name == "Chorus");
+        // Resolved timing: explicit fade-in, inherited fade-in, list
+        // default fade-out.
+        CHECK(proj.cues[0].fade_in_s == 2.0 && proj.cues[1].fade_in_s == 2.0);
+        CHECK(proj.cues[0].fade_out_s == 4.0);
+        CHECK(!guard.evaluate().blocked && guard.evaluate().findings.empty());
+
+        // Safety intent by position, keyed by stable id: follows the cue
+        // across move/renumber, finding names the operator number.
+        CHECK(guard.set_strobe(2, 12.0));
+        Evaluation ev = guard.evaluate();
+        CHECK(ev.blocked && ev.findings.size() == 1);
+        CHECK(ev.findings[0].rule == "strobe.rate");
+        CHECK(ev.findings[0].cue_id == "Q3.5");
+        CHECK(ed.move(2, 0));
+        CHECK(guard.project().cues[0].strobe_hz == 12.0);
+        CHECK(ed.renumber(10, 10));
+        CHECK(guard.evaluate().findings[0].cue_id == "Q10");
+        CHECK(ed.undo() && ed.undo());  // list undo: back to Q1,Q2,Q3.5
+        CHECK(guard.evaluate().findings[0].cue_id == "Q3.5");
+
+        // Invalid intents change nothing, history included.
+        const bool could_undo = guard.can_undo();
+        CHECK(!guard.set_strobe(2, 500.0) && !guard.set_intensity(2, 1.5));
+        CHECK(!guard.set_strobe(99, 1.0) && guard.can_undo() == could_undo);
+        CHECK(guard.project().cues[2].strobe_hz == 12.0);
+
+        // Unified undo: list steps already undone above, so the next
+        // chronological step is the guard strobe; list stays intact.
+        CHECK(guard.undo() && !guard.evaluate().blocked);
+        CHECK(ed.size() == 3 && guard.can_redo());
+        CHECK(guard.redo() && guard.evaluate().blocked);
+
+        // Erase in cueedit: finding leaves with the cue; undoing the
+        // erase restores cue AND its safety attributes (orphan kept).
+        CHECK(ed.erase(2));
+        CHECK(guard.project().cues.size() == 2);
+        CHECK(!guard.evaluate().blocked && guard.orphan_attrs() == 1);
+        CHECK(ed.undo());
+        CHECK(guard.evaluate().blocked && guard.orphan_attrs() == 0);
+
+        // Duplicate: new stable id, default attrs (no strobe inherited).
+        CHECK(ed.duplicate(2));
+        proj = guard.project();
+        CHECK(proj.cues.size() == 4 && proj.cues[3].strobe_hz == 0.0);
+        CHECK(ed.undo());
+
+        // Timing edit in cueedit is live in the projection.
+        CHECK(ed.set_timing(0, TimingField::FadeIn, 0.5));
+        CHECK(guard.project().cues[0].fade_in_s == 0.5);
+        CHECK(ed.undo());
+
+        // Follow mapping: follow on cue i+1 is the interval after cue i.
+        CHECK(ed.set_timing(1, TimingField::Follow, 0.25));
+        proj = guard.project();
+        CHECK(proj.cues[0].follow_s && *proj.cues[0].follow_s == 0.25);
+        CHECK(ed.undo());
+
+        // Intensity jump + blackout warnings on real cues.
+        CHECK(guard.set_strobe(2, 0.0));
+        CHECK(guard.set_intensity(2, 0.1));
+        ev = guard.evaluate();
+        CHECK(!ev.blocked && ev.has_warnings());
+        CHECK(guard.set_blackout(2, true));
+        CHECK(guard.evaluate().findings.size() >= 2);
+        CHECK(guard.undo() && guard.undo() && guard.undo());
+        CHECK(guard.evaluate().blocked);  // strobe 12 back via guard undo
+
+        // Profile intent validated; warn mode downgrades the block.
+        SafetyProfile warn = guard.profile();
+        warn.strobe_mode = GuardMode::warn;
+        CHECK(guard.set_profile(warn) && !guard.evaluate().blocked);
+        SafetyProfile bad = warn; bad.max_flashes_per_second = 0.0;
+        CHECK(!guard.set_profile(bad));
+        CHECK(guard.profile().strobe_mode == GuardMode::warn);
+        CHECK(guard.undo() && guard.evaluate().blocked);
+
+        // Prune orphans is undoable; re-attach to another list resets.
+        CHECK(ed.erase(2) && guard.prune_orphans());
+        CHECK(guard.orphan_attrs() == 0 && !guard.prune_orphans());
+        CHECK(guard.undo() && guard.orphan_attrs() == 1);
+        CueListEditor other;
+        lumen::cueedit::Cue x; x.number = 1; x.label = "Altra";
+        CHECK(other.append(x));
+        guard.attach(&other);
+        CHECK(guard.project().cues.size() == 1);
+        CHECK(guard.project().cues[0].strobe_hz == 0.0);
+        // Unified history seeds from the editor stack (the append).
+        CHECK(guard.can_undo() && guard.undo_depth() == 1);
+        CHECK(guard.orphan_attrs() == 0);
+        CHECK(guard.undo() && other.size() == 0);
+        CHECK(guard.redo() && other.size() == 1);
+        guard.detach();
+        CHECK(!guard.attached() && guard.project().cues.empty());
+    }
+
+
+    // --- Unified chronological undo across list + guard edits ---
+    {
+        using namespace lumen::cueedit;
+        auto mk = [](double n, const char* label) {
+            lumen::cueedit::Cue c; c.number = n; c.label = label; return c;
+        };
+        CueListEditor ed;
+        CHECK(ed.append(mk(1, "Intro")) && ed.append(mk(2, "Verse")));
+        ed.clear_history();
+        CueListGuard guard;
+        guard.attach(&ed);
+        CHECK(!guard.can_undo() && guard.undo_depth() == 0);
+        CHECK(ed.has_history_observer());
+
+        // Interleave list / guard / list; undo walks back in order.
+        CHECK(ed.append(mk(3, "Chorus")));            // list
+        CHECK(guard.set_strobe(2, 12.0));             // guard -> blocked
+        CHECK(guard.evaluate().blocked);
+        CHECK(ed.set_label(0, "Apertura"));           // list
+        CHECK(guard.undo_depth() == 3);
+        CHECK(guard.undo_label() == "set cue label");
+        CHECK(guard.undo() && ed.at(0)->label == "Intro");
+        CHECK(guard.evaluate().blocked);              // guard edit intact
+        CHECK(guard.undo_label() == "set strobe");
+        CHECK(guard.undo() && !guard.evaluate().blocked);
+        CHECK(ed.size() == 3);                        // list intact
+        CHECK(guard.undo() && ed.size() == 2);
+        CHECK(!guard.can_undo() && guard.redo_depth() == 3);
+        CHECK(guard.redo_label() == "insert cue");
+        CHECK(guard.redo() && ed.size() == 3);
+        CHECK(guard.redo() && guard.evaluate().blocked);
+        CHECK(guard.redo() && ed.at(0)->label == "Apertura");
+        CHECK(!guard.can_redo());
+
+        // A new edit on either side invalidates redo on both.
+        CHECK(guard.undo());                          // label undone
+        CHECK(guard.can_redo() && ed.can_redo());
+        CHECK(guard.set_intensity(0, 0.5));           // guard edit
+        CHECK(!guard.can_redo() && !ed.can_redo());
+        CHECK(guard.undo());                          // intensity undone
+        CHECK(guard.can_redo());
+        CHECK(ed.append(mk(4, "Finale")));            // list edit
+        CHECK(!guard.can_redo());
+
+        // Failed intents add no step on either side.
+        const std::size_t depth = guard.undo_depth();
+        CHECK(!guard.set_strobe(0, 999.0) && guard.undo_depth() == depth);
+        CHECK(!ed.append(mk(4, "Dup")) && guard.undo_depth() == depth);
+
+        // Batch and transaction commit are one chronological step each;
+        // rollback is none.
+        CHECK(ed.apply_batch({EditOp::set_label(0, "A"),
+                              EditOp::set_label(1, "B")}, "batch-x"));
+        CHECK(guard.undo_depth() == depth + 1);
+        CHECK(guard.undo_label() == "batch-x");
+        CHECK(guard.undo() && ed.at(0)->label == "Intro" &&
+              ed.at(1)->label == "Verse");
+        CHECK(ed.begin_transaction("tx-x"));
+        CHECK(ed.set_label(0, "T1") && ed.set_label(1, "T2"));
+        CHECK(guard.undo_depth() == depth);           // nothing yet
+        CHECK(ed.commit_transaction());
+        CHECK(guard.undo_depth() == depth + 1 &&
+              guard.undo_label() == "tx-x");
+        CHECK(guard.undo() && ed.at(0)->label == "Intro");
+        CHECK(ed.begin_transaction());
+        CHECK(ed.set_label(0, "Nope"));
+        CHECK(ed.rollback_transaction());
+        CHECK(guard.undo_depth() == depth && ed.at(0)->label == "Intro");
+
+        // Direct editor undo bypassing the guard is reconciled.
+        CHECK(ed.append(mk(5, "Extra")));
+        CHECK(ed.undo() && ed.size() == 4);
+        CHECK(guard.can_redo() && guard.redo_label() == "insert cue");
+        CHECK(guard.redo() && ed.size() == 5);
+
+        // Profile steps interleave too.
+        SafetyProfile warn = guard.profile();
+        warn.strobe_mode = GuardMode::warn;
+        CHECK(guard.set_profile(warn) && !guard.evaluate().blocked);
+        CHECK(guard.undo_label() == "set safety profile");
+        CHECK(guard.undo() && guard.evaluate().blocked);
+
+        // clear_history clears the one unified history on both sides.
+        guard.clear_history();
+        CHECK(!guard.can_undo() && !ed.can_undo() && !guard.can_redo());
+
+        // Detach removes the observer; later list edits are not recorded.
+        guard.detach();
+        CHECK(!ed.has_history_observer());
+        CHECK(ed.append(mk(6, "Solo")) && !guard.can_undo());
+    }
+    {
+        // Editor undo cap trims oldest: unified depth follows, no
+        // phantom steps at the bottom of the stack.
+        using namespace lumen::cueedit;
+        CueListEditor ed(3);
+        CueListGuard guard;
+        guard.attach(&ed);
+        for (int i = 1; i <= 5; ++i) {
+            lumen::cueedit::Cue c; c.number = i; c.label = "c";
+            CHECK(ed.append(c));
+        }
+        CHECK(guard.undo_depth() == 3);
+        CHECK(guard.undo() && guard.undo() && guard.undo());
+        CHECK(!guard.undo() && ed.size() == 2);
+    }
 
     if (passed != total) {
         return 1;

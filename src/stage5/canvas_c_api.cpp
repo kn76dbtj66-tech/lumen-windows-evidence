@@ -4,6 +4,7 @@
 #include "detail_json.hpp"
 #include <cstring>
 #include <string>
+#include <utility>
 #include <vector>
 
 struct LumenStageCanvas { lumen::stage5::StageCanvas canvas; std::string error; };
@@ -16,6 +17,16 @@ int writeStr(const std::string& s, char* buf, int bufLen) {
     buf[n] = '\0';
   }
   return int(s.size());
+}
+int writeIds(const std::vector<int>& ids, char* buf, int bufLen) {
+  std::string s = "[";
+  for (size_t i = 0; i < ids.size(); ++i) {
+    if (i) s += ",";
+    s += std::to_string(ids[i]);
+  }
+  s += "]";
+  writeStr(s, buf, bufLen);
+  return int(ids.size());
 }
 } // namespace
 
@@ -66,6 +77,64 @@ int lumen_stage_canvas_hang(LumenStageCanvas* c, int id, const char* run,
 }
 int lumen_stage_canvas_distribute(LumenStageCanvas* c, const char* run) {
   return (c && run) ? c->canvas.distributeOnRun(run) : 0;
+}
+int lumen_stage_canvas_batch(LumenStageCanvas* c, const char* idsJson,
+                             const char* op, double dx, double dz) {
+  if (!c || !idsJson || !op) return 0;
+  auto root = lumen::stage5::detail::parseJson(idsJson, &c->error);
+  lumen::stage5::BatchOp bop;
+  if (!root || root->type != lumen::stage5::detail::Json::Type::Arr) {
+    if (c->error.empty()) c->error = "batch: ids must be a JSON array";
+    return 0;
+  }
+  if (!lumen::stage5::batchOpFromString(op, &bop)) {
+    c->error = std::string("batch: unknown op ") + op;
+    return 0;
+  }
+  std::vector<int> ids;
+  for (const auto& e : root->arr) ids.push_back(int(e.num));
+  int n = c->canvas.batchTransform(ids, bop, dx, dz);
+  c->error = c->canvas.lastError();
+  return n;
+}
+int lumen_stage_canvas_select_rect(LumenStageCanvas* c, double x0, double z0,
+                                   double x1, double z1, char* buf, int len) {
+  if (!c) return -1;
+  auto ids = c->canvas.selectInRect(x0, z0, x1, z1);
+  c->error = c->canvas.lastError();
+  return c->error.empty() ? writeIds(ids, buf, len) : -1;
+}
+int lumen_stage_canvas_select_polygon(LumenStageCanvas* c, const char* json,
+                                      char* buf, int len) {
+  if (!c || !json) return -1;
+  auto root = lumen::stage5::detail::parseJson(json, &c->error);
+  if (!root || root->type != lumen::stage5::detail::Json::Type::Arr) {
+    if (c->error.empty()) c->error = "select-lasso: points must be [[x,z],...]";
+    return -1;
+  }
+  std::vector<std::pair<double, double>> pts;
+  for (const auto& e : root->arr) {
+    if (e.type != lumen::stage5::detail::Json::Type::Arr || e.arr.size() != 2) {
+      c->error = "select-lasso: each point must be [x,z]";
+      return -1;
+    }
+    pts.emplace_back(e.arr[0].num, e.arr[1].num);
+  }
+  auto ids = c->canvas.selectInPolygon(pts);
+  c->error = c->canvas.lastError();
+  return c->error.empty() ? writeIds(ids, buf, len) : -1;
+}
+int lumen_stage_canvas_undo(LumenStageCanvas* c) {
+  if (!c) return 0;
+  bool ok = c->canvas.undo();
+  c->error = c->canvas.lastError();
+  return ok ? 1 : 0;
+}
+int lumen_stage_canvas_redo(LumenStageCanvas* c) {
+  if (!c) return 0;
+  bool ok = c->canvas.redo();
+  c->error = c->canvas.lastError();
+  return ok ? 1 : 0;
 }
 void lumen_stage_canvas_set_grid(LumenStageCanvas* c, double gridM, int snap,
                                  double angleStepDeg) {

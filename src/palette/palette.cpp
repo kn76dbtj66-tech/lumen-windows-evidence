@@ -278,6 +278,9 @@ bool Index::record_use(const std::string& id, std::uint64_t tick) {
         if (e.id == id) { e.last_used_tick = tick; return true; }
     return false;
 }
+bool Index::set_last_used(const std::string& id, std::uint64_t tick) {
+    return record_use(id, tick);
+}
 
 std::vector<Result> Index::search(const Query& q) const {
     ParsedQuery pq = parse_query(q.text);
@@ -395,7 +398,8 @@ std::vector<std::string> allowed_verbs(Kind k) {
         case Kind::Group: return {"select", "recall_sim"};
         case Kind::Preset: return {"recall_sim", "preview"};
         case Kind::Cue: return {"go_sim", "goto_sim", "preview"};
-        case Kind::Executor: return {"toggle_sim", "flash_sim", "release_sim"};
+        case Kind::Executor: return {"toggle_sim", "flash_sim", "release_sim",
+                                     "go_sim", "back_sim"};
         case Kind::Page: return {"open"};
         case Kind::Action: return {"run_sim", "preview"};
     }
@@ -441,6 +445,150 @@ DispatchError Dispatcher::dispatch(Index& index, const std::string& entry_id,
     index.record_use(entry_id, tick);
     if (out) *out = in;
     return DispatchError::Ok;
+}
+
+bool Dispatcher::pop_last(Intent* out) {
+    if (log_.empty()) return false;
+    if (out) *out = log_.back();
+    log_.pop_back();
+    return true;
+}
+void Dispatcher::push_restored(const Intent& in) { log_.push_back(in); }
+
+// ---- Live session (Nova) --------------------------------------------------
+AddError Session::add_entry(Entry e) {
+    AddError rc = index_.add(std::move(e));
+    last_error_ = rc == AddError::Ok ? "" : add_error_name(rc);
+    return rc;
+}
+bool Session::remove_entry(const std::string& id) {
+    bool ok = index_.remove(id);
+    if (ok && pending_ && pending_->first == id) pending_.reset();
+    last_error_ = ok ? "" : "unknown-entry";
+    return ok;
+}
+void Session::clear_entries() {
+    index_.clear(); last_.clear(); nav_.set_count(0); pending_.reset();
+    seeded_ = false; last_error_.clear();
+}
+void Session::seed_demo() {
+    index_ = make_demo_index();
+    dispatcher_ = Dispatcher{}; undo_.clear(); redo_.clear(); pending_.reset();
+    tick_ = 100000;
+    search("scena ritornello", 10);
+    nav_.handle(Key::Down); nav_.handle(Key::Up);
+    if (!last_.empty()) do_dispatch(last_.front().id, "", true);
+    dispatcher_.dispatch(index_, "fix.101", "dmx_tx", ++tick_, true, nullptr);
+    seeded_ = !dispatcher_.log().empty();
+    last_error_.clear();
+}
+const std::vector<Result>& Session::search(const std::string& text,
+                                           std::size_t limit) {
+    query_ = text.substr(0, 128);
+    Query q; q.text = query_; q.now_tick = tick_;
+    q.limit = limit < 1 ? 1 : (limit > 50 ? 50 : limit);
+    last_ = index_.search(q);
+    nav_.set_count(last_.size());
+    return last_;
+}
+const Result* Session::selected_result() const {
+    int s = nav_.selected();
+    return (s >= 0 && s < static_cast<int>(last_.size())) ? &last_[s] : nullptr;
+}
+DispatchError Session::do_dispatch(const std::string& id,
+                                   const std::string& verb, bool confirmed) {
+    const Entry* e = index_.find(id);
+    std::uint64_t prev = e ? e->last_used_tick : 0;
+    Intent in;
+    DispatchError rc = dispatcher_.dispatch(index_, id, verb, ++tick_,
+                                            confirmed, &in);
+    if (rc == DispatchError::Ok) {
+        undo_.push_back({in, prev});
+        redo_.clear();
+        pending_.reset();
+        last_error_.clear();
+    } else if (rc == DispatchError::NeedsConfirmation) {
+        pending_ = std::make_pair(id, verb);
+        last_error_ = dispatch_error_name(rc);
+    } else {
+        last_error_ = dispatch_error_name(rc);
+    }
+    return rc;
+}
+DispatchError Session::dispatch(const std::string& entry_id,
+                                const std::string& verb, bool confirmed) {
+    if (entry_id.empty() || entry_id.size() > 96 || verb.size() > 48) {
+        last_error_ = "invalid-input";
+        return DispatchError::UnknownEntry;
+    }
+    return do_dispatch(entry_id, verb, confirmed);
+}
+DispatchError Session::dispatch_selected(const std::string& verb,
+                                         bool confirmed) {
+    const Result* r = selected_result();
+    if (!r) { last_error_ = "no-selection"; return DispatchError::UnknownEntry; }
+    return do_dispatch(r->id, verb, confirmed);
+}
+std::string Session::pending_text() const {
+    if (!pending_) return "";
+    const Entry* e = index_.find(pending_->first);
+    std::string verb = pending_->second.empty() && e
+        ? default_verb_for(*e) : pending_->second;
+    return verb + " -> " + (e ? e->title : pending_->first) +
+           " (conferma richiesta, TX OFF)";
+}
+DispatchError Session::confirm_pending() {
+    if (!pending_) { last_error_ = "no-pending"; return DispatchError::UnknownEntry; }
+    auto p = *pending_;
+    return do_dispatch(p.first, p.second, true);
+}
+bool Session::cancel_pending() {
+    if (!pending_) return false;
+    pending_.reset(); last_error_.clear();
+    return true;
+}
+bool Session::undo() {
+    if (undo_.empty()) return false;
+    Hist h = undo_.back(); undo_.pop_back();
+    Intent popped;
+    if (!dispatcher_.pop_last(&popped) || popped.seq != h.intent.seq) {
+        last_error_ = "history-desync"; return false;
+    }
+    index_.set_last_used(h.intent.entry_id, h.prev_last_used);
+    redo_.push_back(h);
+    last_error_.clear();
+    return true;
+}
+bool Session::retract_last() {
+    // Roll back a just-dispatched intent whose real (virtual) execution
+    // failed in the bridge: like undo, but no redo is left behind, so a
+    // later redo can never resurrect an intent that never executed.
+    if (undo_.empty()) return false;
+    Hist h = undo_.back(); undo_.pop_back();
+    Intent popped;
+    if (!dispatcher_.pop_last(&popped) || popped.seq != h.intent.seq) {
+        last_error_ = "history-desync"; return false;
+    }
+    index_.set_last_used(h.intent.entry_id, h.prev_last_used);
+    last_error_.clear();
+    return true;
+}
+bool Session::redo() {
+    if (redo_.empty()) return false;
+    Hist h = redo_.back(); redo_.pop_back();
+    dispatcher_.push_restored(h.intent);
+    index_.set_last_used(h.intent.entry_id, h.intent.tick);
+    undo_.push_back(h);
+    last_error_.clear();
+    return true;
+}
+std::string Session::undo_label() const {
+    return undo_.empty() ? "" : "intent " + undo_.back().intent.verb +
+        " " + undo_.back().intent.entry_id;
+}
+std::string Session::redo_label() const {
+    return redo_.empty() ? "" : "intent " + redo_.back().intent.verb +
+        " " + redo_.back().intent.entry_id;
 }
 
 // ---- Demo index -----------------------------------------------------------

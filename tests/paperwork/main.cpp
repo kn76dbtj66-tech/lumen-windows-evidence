@@ -6,7 +6,6 @@
 #include "lumen/paperwork/print_layout.hpp"
 
 #include <cmath>
-#include <filesystem>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -329,7 +328,7 @@ static void testPrintLayout() {
 }
 
 static void testWriteFile() {
-    const std::string path = (std::filesystem::temp_directory_path() / "lumen_paperwork_test.csv").string();
+    const std::string path = "lumen_paperwork_test.csv";
     std::string error;
     CHECK(writeTextFile(path, "a,b\r\n", &error));
     std::ifstream in(path);

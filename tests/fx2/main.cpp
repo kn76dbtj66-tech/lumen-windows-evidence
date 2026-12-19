@@ -528,6 +528,195 @@ static void testEditorE2e() {
     CHECK(ms < kEditorPerfBudgetMs1000);
 }
 
+
+// ---- CP379 grid phase: progtools phase-x rows consumed by the editor ----
+static void testGridPhase() {
+    using namespace lumen::fx2::editor;
+    auto sel = selection(16);
+    std::vector<PatchEntry> patch;
+    for (int i = 0; i < 16; ++i) {
+        PatchEntry pe; pe.fixtureId = i + 1; pe.universe = 0;
+        pe.startChannel = 1 + i * 8;
+        pe.channels = {{attr::Dimmer, 0, false}};
+        patch.push_back(pe);
+    }
+    EffectEditor ed(sel, patch, 1);
+    Phaser d; d.name = "Grid"; d.mode = PhaserMode::Waveform;
+    d.speedHz = 0.5; d.size = 1.0;
+    AttributeTrack t; t.attribute = attr::Dimmer; t.low = 0; t.high = 1;
+    t.wave.kind = WaveKind::Sine;
+    d.tracks.push_back(t);
+    ed.createEffect(d);
+    CHECK(!ed.gridPhaseActive() && ed.gridPhaseCount() == 0);
+    CHECK(!ed.clearGridPhases().ok);  // refused when not active
+    // Wings pattern from progtools phase-x: symmetric x = same degrees.
+    const std::vector<GridPhase> rows = {
+        {301, 0, 0.0, 0.0}, {302, 180, 0.5, 0.5}, {303, 0, 1.0, 1.0},
+        {304, 0, 1.0, 0.0}, {305, 180, 0.5, 0.5}, {306, 0, 0.0, 1.0}};
+    std::vector<PatchEntry> gpatch;
+    for (int i = 0; i < 6; ++i) {
+        PatchEntry pe; pe.fixtureId = 301 + i; pe.universe = 0;
+        pe.startChannel = 1 + i * 8;
+        pe.channels = {{attr::Dimmer, 0, false}};
+        gpatch.push_back(pe);
+    }
+    CHECK(ed.applyGridPhases(rows, gpatch).ok);
+    CHECK(ed.gridPhaseActive() && ed.gridPhaseCount() == 6);
+    CHECK(ed.selection().size() == 6 && ed.selection()[0].fixtureId == 301);
+    CHECK_NEAR(ed.selection()[0].explicitPhase, 0.0, 1e-9);
+    CHECK_NEAR(ed.selection()[1].explicitPhase, 0.5, 1e-9);
+    CHECK(ed.draft().distribution.spread == 1.0 && ed.dirty());
+    std::vector<double> vals;
+    auto snap = ed.renderDraftAt(0.0, &vals);
+    CHECK(vals.size() == 6);
+    CHECK_NEAR(vals[0], vals[2], 1e-9);        // wings share the phase
+    CHECK(std::abs(vals[0] - vals[1]) > 0.5);  // 0deg vs 180deg differ
+    CHECK(snap.activeChannels() > 0);          // adopted patch renders
+    // Atomic refusals leave selection/draft untouched.
+    const std::vector<GridPhase> dup = {{301, 0, 0, 0}, {301, 90, 1, 1}};
+    CHECK(!ed.applyGridPhases(dup, {}).ok);
+    const std::vector<GridPhase> badx = {{401, 0, 1.5, 0}};
+    CHECK(!ed.applyGridPhases(badx, {}).ok);
+    CHECK(!ed.applyGridPhases({}, {}).ok);
+    CHECK(ed.selection().size() == 6 && ed.gridPhaseActive());
+    // Spread scales the grid degrees (0 = unison), mode preserved.
+    EditIntent sp; sp.kind = EditKind::SetDistribution;
+    sp.distribution = DistributionMode::Explicit; sp.a = 0.0; sp.b = 0.0;
+    CHECK(ed.edit(sp).ok);
+    (void)ed.renderDraftAt(0.0, &vals);
+    for (double v : vals) CHECK_NEAR(v, vals[0], 1e-9);
+    CHECK(ed.undo());  // spread back to 1
+    CHECK(ed.draft().distribution.spread == 1.0 && ed.gridPhaseActive());
+    // Undo of the grid send restores selection/patch/mode; redo reapplies.
+    CHECK(ed.undo());
+    CHECK(!ed.gridPhaseActive() && ed.selection().size() == 16);
+    CHECK(ed.selection()[0].fixtureId == 1);
+    CHECK(ed.redo());
+    CHECK(ed.gridPhaseActive() && ed.selection().size() == 6);
+    // Clear keeps the adopted selection, back to order distribution.
+    CHECK(ed.clearGridPhases().ok);
+    CHECK(!ed.gridPhaseActive() && ed.selection().size() == 6);
+    CHECK(ed.selection()[0].explicitPhase == 0.0);
+    CHECK(ed.undo() && ed.gridPhaseActive());  // clear undoable
+    // C ABI staging: commit consumes, bad row refuses atomically.
+    // CP384: without a bound real patch the grid commit is refused
+    // (no sequential demo addresses invented); after binding the real
+    // patch (301..306 on U2 @101+12i, dimmer offset 4) it consumes.
+    LumenFxEditor* e = lumen_fx_editor_create_demo(16);
+    CHECK(e != nullptr);
+    CHECK(lumen_fx_editor_commit_grid_phases(e) == 0);  // no staging
+    CHECK(lumen_fx_editor_begin_grid_phases(e) == 1);
+    for (const auto& r : rows)
+        CHECK(lumen_fx_editor_add_grid_phase(
+                  e, r.fixtureId, r.phaseDeg, r.gridX, r.gridY) == 1);
+    CHECK(lumen_fx_editor_commit_grid_phases(e) == 0);  // patch not bound
+    CHECK(lumen_fx_editor_begin_patch_bind(e) == 1);
+    for (int i = 0; i < 6; ++i) {
+        CHECK(lumen_fx_editor_add_patch_entry(e, 301 + i, 1, 101 + i * 12) == 1);
+        CHECK(lumen_fx_editor_add_patch_channel(e, 301 + i, attr::Dimmer, 4, 0) == 1);
+    }
+    CHECK(lumen_fx_editor_commit_patch_only(e) == 1);
+    CHECK(lumen_fx_editor_begin_grid_phases(e) == 1);
+    for (const auto& r : rows)
+        CHECK(lumen_fx_editor_add_grid_phase(
+                  e, r.fixtureId, r.phaseDeg, r.gridX, r.gridY) == 1);
+    CHECK(lumen_fx_editor_commit_grid_phases(e) == 1);
+    char buf[8192];
+    CHECK(lumen_fx_editor_state_json(e, buf, sizeof buf) > 0);
+    CHECK(std::strstr(buf, "\"distribution\":\"explicit-grid\"") != nullptr);
+    CHECK(std::strstr(buf, "\"gridPhaseCount\":6") != nullptr);
+    CHECK(std::strstr(buf, "\"fixture\":301") != nullptr);
+    CHECK(std::strstr(buf, "\"patchBound\":true") != nullptr);
+    CHECK(std::strstr(buf, "\"selectionIds\":[301,302,303,304,305,306]") != nullptr);
+    CHECK(std::strstr(buf, "\"universe\":2,\"address\":101") != nullptr);
+    std::uint8_t s512[512]; double v6[6];
+    CHECK(lumen_fx_editor_render(e, 0, s512, v6, 6) > 0);
+    // Real address: fixture 301 dimmer byte lives on U2 @101+4=105,
+    // universe 1 stays dark (no sequential demo patch on U1).
+    std::uint8_t u1[512], u2[512];
+    CHECK(lumen_fx_editor_render_universe(e, 0, 0, u1) > 0);
+    CHECK(lumen_fx_editor_render_universe(e, 0, 1, u2) > 0);
+    int u1Active = 0; for (std::uint8_t b : u1) if (b) ++u1Active;
+    CHECK(u1Active == 0);
+    CHECK(u2[104] == static_cast<std::uint8_t>(std::lround(v6[0] * 255.0)));
+    CHECK(lumen_fx_editor_begin_grid_phases(e) == 1);
+    CHECK(lumen_fx_editor_add_grid_phase(e, 0, 0, -1, -1) == 1);
+    CHECK(lumen_fx_editor_commit_grid_phases(e) == 0);  // refused
+    CHECK(lumen_fx_editor_state_json(e, buf, sizeof buf) > 0);
+    CHECK(std::strstr(buf, "\"gridPhaseCount\":6") != nullptr);  // kept
+    CHECK(lumen_fx_editor_clear_grid_phases(e) == 1);
+    CHECK(lumen_fx_editor_state_json(e, buf, sizeof buf) > 0);
+    CHECK(std::strstr(buf, "\"gridPhaseCount\":0") != nullptr);
+    lumen_fx_editor_destroy(e);
+}
+
+// ---- CP384: real patch / Programmer selection binding ----
+static void testPatchBind() {
+    using namespace lumen::fx2::editor;
+    EffectEditor ed(selection(16), {}, 1);
+    Phaser d; d.name = "Bind"; d.mode = PhaserMode::Waveform;
+    d.speedHz = 0.5; d.size = 1.0;
+    AttributeTrack t; t.attribute = attr::Dimmer; t.low = 0; t.high = 1;
+    t.wave.kind = WaveKind::Sine;
+    d.tracks.push_back(t);
+    ed.createEffect(d);
+    CHECK(!ed.patchBound());
+    // Real rig patch shape: dimmers 1..6 U1@1.., washes 11..14
+    // U1@101+5i, spots 21..24 U2@1+11i (pan/tilt 16-bit, dimmer +4).
+    std::vector<PatchEntry> rig;
+    for (int i = 0; i < 6; ++i)
+        rig.push_back({1 + i, 0, 1 + i, {{attr::Dimmer, 0, false}}});
+    for (int i = 0; i < 4; ++i)
+        rig.push_back({11 + i, 0, 101 + i * 5,
+                       {{attr::Dimmer, 0, false}, {attr::Red, 1, false}}});
+    for (int i = 0; i < 4; ++i)
+        rig.push_back({21 + i, 1, 1 + i * 11,
+                       {{attr::Pan, 0, true}, {attr::Tilt, 2, true},
+                        {attr::Dimmer, 4, false}}});
+    // Programmer selection = spots, in programmer order.
+    std::vector<FixtureCtx> sel;
+    for (int i = 0; i < 4; ++i) {
+        FixtureCtx f; f.fixtureId = 21 + i;
+        f.x = i / 3.0; f.y = 0.5; sel.push_back(f);
+    }
+    CHECK(ed.bindSelection(sel, rig).ok);
+    CHECK(ed.patchBound() && ed.selection().size() == 4);
+    CHECK(ed.selection()[0].fixtureId == 21 && ed.selectionPatchedCount() == 4);
+    CHECK(ed.universes() == 2);
+    std::vector<double> vals;
+    auto snap = ed.renderDraftAt(0.25, &vals);  // sine peak-ish
+    CHECK(snap.universes() == 2);
+    CHECK(snap.at(1, 1 + 4) > 0);        // spot 21 dimmer U2@5
+    CHECK(snap.at(0, 5) == 0);            // nothing invented on U1
+    CHECK(snap.at(1, 1 + 33 + 4) > 0);   // spot 24 dimmer U2@38
+    // Atomic refusals: unpatched selection id, duplicate patch entry,
+    // address/channel overflow, duplicate selection id, empty.
+    std::vector<FixtureCtx> badSel = sel;
+    badSel[0].fixtureId = 99;
+    CHECK(!ed.bindSelection(badSel, rig).ok);
+    auto dupPatch = rig; dupPatch.push_back(rig[0]);
+    CHECK(!ed.bindSelection(sel, dupPatch).ok);
+    auto overPatch = rig; overPatch[10].startChannel = 510;  // dimmer +4 > 512
+    CHECK(!ed.bindSelection(sel, overPatch).ok);
+    auto dupSel = sel; dupSel[1].fixtureId = 21;
+    CHECK(!ed.bindSelection(dupSel, rig).ok);
+    CHECK(!ed.bindSelection({}, rig).ok);
+    CHECK(!ed.bindPatch({}).ok);
+    CHECK(ed.selection().size() == 4 && ed.selection()[0].fixtureId == 21);
+    // Grid send after bind filters the bound patch; unpatched id refused.
+    const std::vector<GridPhase> rows = {
+        {21, 0, 0, 0}, {22, 180, 0.33, 0}, {23, 0, 0.66, 0}, {24, 180, 1, 0}};
+    CHECK(ed.applyGridPhases(rows, rig).ok);
+    CHECK(ed.gridPhaseActive() && ed.patch().size() == rig.size());
+    const std::vector<GridPhase> stray = {{101, 0, 0, 0}};
+    CHECK(!ed.applyGridPhases(stray, rig).ok);
+    CHECK(ed.gridPhaseCount() == 4);
+    // Undo grid, then undo bind: back to the unbound demo selection.
+    CHECK(ed.undo() && !ed.gridPhaseActive() && ed.patchBound());
+    CHECK(ed.undo() && !ed.patchBound() && ed.selection().size() == 16);
+    CHECK(ed.redo() && ed.patchBound() && ed.selection().size() == 4);
+}
+
 // ---- C ABI: the exact boundary the PySide/QML app binds to ----
 static void testEditorCApi() {
     LumenFxEditor* e = lumen_fx_editor_create_demo(16);
@@ -574,6 +763,8 @@ int main() {
     testAiHooks();
     testPerf1000();
     testEditorE2e();
+    testGridPhase();
+    testPatchBind();
     testEditorCApi();
     std::cout << "fx2 tests: " << g_checks << " checks, " << g_failures << " failures\n";
     return g_failures ? 1 : 0;

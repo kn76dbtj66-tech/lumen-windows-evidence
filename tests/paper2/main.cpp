@@ -393,7 +393,7 @@ static void testExportBundle() {
     CHECK(dup.find("Gala_Cue-Sheet-Seq-1_Rev-B-2.csv") != nullptr);
 
     // Write to disk + manifest.
-    const std::string dir = (std::filesystem::temp_directory_path() / "paper2-test-bundle").string();
+    const std::string dir = "/tmp/paper2-test-bundle";
     std::filesystem::remove_all(dir);
     std::string error;
     CHECK(writeExportBundle(dir, bundle, &error));

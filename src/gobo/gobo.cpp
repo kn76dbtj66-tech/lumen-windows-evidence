@@ -22,7 +22,8 @@ double normDeg(double d) {
 // Deterministic value-noise hash on an integer lattice (no rand, no seed
 // state): same input -> same output on every platform/run.
 double hash2(int ix, int iy) {
-  std::uint32_t h = static_cast<std::uint32_t>(ix * 374761393 + iy * 668265263);
+  std::uint32_t h = static_cast<std::uint32_t>(ix) * 374761393u
+                  + static_cast<std::uint32_t>(iy) * 668265263u;
   h = (h ^ (h >> 13)) * 1274126177u;
   return static_cast<double>((h ^ (h >> 16)) & 0xffffffu) / 16777215.0;
 }

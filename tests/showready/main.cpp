@@ -1,4 +1,7 @@
 #include "lumen/showready/showready.hpp"
+#include "lumen/showready/showready_c.h"
+
+#include <cstring>
 
 #include <iostream>
 #include <string>
@@ -191,6 +194,53 @@ int main() {
 
     CHECK(registry.eraseShow(std::string_view("main")));
     CHECK(registry.find("main") == nullptr);
+
+
+    // C ABI handle behind the ShowreadyPanel bridge (Nova UI-core).
+    {
+        lumen_showready* h = lumen_showready_create();
+        CHECK(h != nullptr);
+        char buf[65536];
+        CHECK(lumen_showready_state_json(h, buf, sizeof(buf)) == 1);
+        CHECK(std::strstr(buf, "\"ready\":false") != nullptr);
+        CHECK(std::strstr(buf, "\"physicalOutputEnabled\":false") != nullptr);
+        CHECK(std::strstr(buf, "\"itemCount\":9") != nullptr);
+        CHECK(lumen_showready_set_item_status(h, "universes_mapped", 1, "ok") == 1);
+        CHECK(lumen_showready_set_item_status(h, "missing", 1, "") == 0);
+        CHECK(std::strlen(lumen_showready_last_error(h)) > 0);
+        CHECK(lumen_showready_set_item_status(h, "universes_mapped", 9, "") == 0);
+        CHECK(lumen_showready_add_item(h, "rigging_checked", "Rigging checked", 1) == 1);
+        CHECK(lumen_showready_add_item(h, "rigging_checked", "Dup", 1) == 0);
+        CHECK(lumen_showready_search_items(h, "rigging", -1, -1, 0, 0) == 1);
+        CHECK(lumen_showready_state_json(h, buf, sizeof(buf)) == 1);
+        CHECK(std::strstr(buf, "\"shownItems\":1") != nullptr);
+        CHECK(lumen_showready_search_items(h, "", -1, -1, 0, 0) == 1);
+        CHECK(lumen_showready_remove_item(h, "rigging_checked") == 1);
+        CHECK(lumen_showready_remove_item(h, "rigging_checked") == 0);
+        CHECK(lumen_showready_add_fixture(h, "spot-1", "Spot 1", "front, fx", 0) == 1);
+        CHECK(lumen_showready_add_fixture(h, "", "", "", 0) == 0);
+        CHECK(lumen_showready_set_fixture_tested(h, "spot-1", 1) == 1);
+        CHECK(lumen_showready_set_fixture_tested(h, "missing", 1) == 0);
+        CHECK(lumen_showready_search_fixtures(h, "", 0, 1, 0) == 1);
+        CHECK(lumen_showready_state_json(h, buf, sizeof(buf)) == 1);
+        CHECK(std::strstr(buf, "\"shownFixtures\":1") != nullptr);
+        CHECK(lumen_showready_search_fixtures(h, "", -1, 1, 0) == 1);
+        char snap[65536];
+        CHECK(lumen_showready_encode(h, snap, sizeof(snap)) == 1);
+        CHECK(lumen_showready_remove_fixture(h, "spot-1") == 1);
+        CHECK(lumen_showready_decode(h, snap) == 1);
+        CHECK(lumen_showready_state_json(h, buf, sizeof(buf)) == 1);
+        CHECK(std::strstr(buf, "\"fixtureCount\":3") != nullptr);
+        CHECK(lumen_showready_decode(h, "BAD") == 0);
+        CHECK(lumen_showready_save_preset(h, "corrente") == 1);
+        CHECK(lumen_showready_apply_preset(h, "corrente") == 1);
+        CHECK(lumen_showready_apply_preset(h, "missing") == 0);
+        CHECK(lumen_showready_apply_template(h, "standard") == 1);
+        CHECK(lumen_showready_apply_template(h, "missing") == 0);
+        CHECK(lumen_showready_set_item_status(nullptr, "x", 1, "") == 0);
+        lumen_showready_destroy(h);
+        lumen_showready_destroy(nullptr);
+    }
 
     if (passed == checks) {
         std::cout << "CHECK PASS " << passed << "/" << checks << '\n';

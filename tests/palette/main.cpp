@@ -221,6 +221,143 @@ int main() {
     CHECK(std::strstr(buf, "BLOCKED") != nullptr);
     lumen_palette_destroy(p);
     lumen_palette_destroy(nullptr);
+    // Live session (Nova): real entries, validated intents, undo/redo.
+    Session s;
+    Entry cue; cue.id = "cue.7"; cue.kind = Kind::Cue;
+    cue.title = "Cue 7 Ritornello"; cue.subtitle = "fade-in 2s (cue list reale)";
+    cue.aliases = {"scena", "ritornello"}; cue.number = 7;
+    CHECK(s.add_entry(cue) == AddError::Ok);
+    CHECK(s.add_entry(cue) == AddError::DuplicateId);
+    Entry act; act.id = "act.blackout-sim"; act.kind = Kind::Action;
+    act.title = "Blackout (SIM)"; act.aliases = {"blackout"};
+    act.requires_confirmation = true;
+    CHECK(s.add_entry(act) == AddError::Ok);
+    CHECK(s.search("ritornello").size() == 1);
+    CHECK(s.selected_result() && s.selected_result()->id == "cue.7");
+    CHECK(s.dispatch_selected("", false) == DispatchError::Ok);
+    CHECK(s.intents().size() == 1 && s.can_undo() && !s.can_redo());
+    CHECK(s.dispatch("cue.7", "dmx_tx", true) ==
+          DispatchError::BlockedPhysical);
+    CHECK(s.blocked_count() == 1 && s.intents().size() == 1);
+    CHECK(s.dispatch("cue.7", "laser_on", true) ==
+          DispatchError::BlockedPhysical);
+    CHECK(s.dispatch("nope", "", true) == DispatchError::UnknownEntry);
+    CHECK(s.dispatch("cue.7", "bogus", true) == DispatchError::UnknownVerb);
+    // Confirmation gate parks, cancel drops, confirm records.
+    CHECK(s.dispatch("act.blackout-sim", "", false) ==
+          DispatchError::NeedsConfirmation);
+    CHECK(s.has_pending() && s.intents().size() == 1);
+    CHECK(s.cancel_pending() && !s.has_pending());
+    CHECK(s.dispatch("act.blackout-sim", "", false) ==
+          DispatchError::NeedsConfirmation);
+    CHECK(s.confirm_pending() == DispatchError::Ok);
+    CHECK(s.intents().size() == 2);
+    // Undo retracts newest + restores recency; redo restores verbatim.
+    std::uint64_t seq2 = s.intents().back().seq;
+    CHECK(s.undo() && s.intents().size() == 1 && s.can_redo());
+    CHECK(s.redo() && s.intents().size() == 2 &&
+          s.intents().back().seq == seq2);
+    CHECK(s.undo() && s.undo() && s.intents().empty() && !s.can_undo());
+    CHECK(!s.undo());
+    // New dispatch clears redo; removal drops pending + entry.
+    CHECK(s.dispatch("cue.7", "preview", false) == DispatchError::Ok);
+    CHECK(!s.can_redo());
+    CHECK(s.dispatch("act.blackout-sim", "", false) ==
+          DispatchError::NeedsConfirmation);
+    CHECK(s.remove_entry("act.blackout-sim") && !s.has_pending());
+    CHECK(s.search("blackout").empty());
+    CHECK(s.undo_label().find("cue.7") != std::string::npos);
+    // Live show entries (Nova): fixture/group/preset kinds, IT filters,
+    // validated default verbs, physical blocked, undo/redo.
+    Session show;
+    Entry fix; fix.id = "fix.11"; fix.kind = Kind::Fixture;
+    fix.title = "Wash 1"; fix.subtitle = "U1 @101 (patch reale)";
+    fix.aliases = {"faro", "wash"}; fix.number = 11;
+    Entry grp; grp.id = "grp.2"; grp.kind = Kind::Group;
+    grp.title = "Washes"; grp.subtitle = "4 fixture (gruppo reale)";
+    grp.aliases = {"gruppo", "washes"}; grp.number = 2;
+    Entry pre; pre.id = "preset.color.1"; pre.kind = Kind::Preset;
+    pre.title = "Warm"; pre.subtitle = "pool COLOR (preset show)";
+    pre.aliases = {"preset", "color", "warm"}; pre.number = 1;
+    CHECK(show.add_entry(fix) == AddError::Ok);
+    CHECK(show.add_entry(grp) == AddError::Ok);
+    CHECK(show.add_entry(pre) == AddError::Ok);
+    CHECK(show.kind_count(Kind::Fixture) == 1);
+    CHECK(show.kind_count(Kind::Group) == 1);
+    CHECK(show.kind_count(Kind::Preset) == 1);
+    CHECK(show.search("faro:wash").size() == 1);
+    CHECK(show.search("gruppo:washes").size() == 1);
+    CHECK(show.search("preset:warm").size() == 1);
+    CHECK(show.search("11").size() >= 1);
+    CHECK(show.dispatch("fix.11", "", false) == DispatchError::Ok);
+    CHECK(show.intents().back().verb == "select");
+    CHECK(show.dispatch("grp.2", "", false) == DispatchError::Ok);
+    CHECK(show.intents().back().verb == "select");
+    CHECK(show.dispatch("preset.color.1", "", false) == DispatchError::Ok);
+    CHECK(show.intents().back().verb == "recall_sim");
+    CHECK(show.dispatch("fix.11", "go_sim", false) ==
+          DispatchError::UnknownVerb);
+    CHECK(show.dispatch("preset.color.1", "dmx_tx", true) ==
+          DispatchError::BlockedPhysical);
+    CHECK(show.blocked_count() == 1 && show.intents().size() == 3);
+    CHECK(show.undo() && show.intents().size() == 2 && show.can_redo());
+    CHECK(show.redo() && show.intents().size() == 3);
+    // Executors (Nova): GO/BACK verbs, per-entry default verb, retract
+    // leaves no redo (bridge execution-rollback path).
+    Entry exec; exec.id = "exec.main"; exec.kind = Kind::Executor;
+    exec.title = "Executor MAIN SEQ"; exec.subtitle = "cue 1 (executor reale)";
+    exec.aliases = {"esecutore", "main seq"}; exec.number = 1;
+    exec.default_verb = "go_sim";
+    Entry bo; bo.id = "exec.blackout"; bo.kind = Kind::Executor;
+    bo.title = "Executor Blackout"; bo.aliases = {"blackout", "buio"};
+    bo.number = 3; bo.requires_confirmation = true;
+    bo.default_verb = "toggle_sim";
+    CHECK(show.add_entry(exec) == AddError::Ok);
+    CHECK(show.add_entry(bo) == AddError::Ok);
+    CHECK(show.kind_count(Kind::Executor) == 2);
+    CHECK(show.search("esecutore:main").size() == 1);
+    CHECK(show.dispatch("exec.main", "", false) == DispatchError::Ok);
+    CHECK(show.intents().back().verb == "go_sim");
+    CHECK(show.dispatch("exec.main", "back_sim", false) ==
+          DispatchError::Ok);
+    CHECK(show.dispatch("exec.main", "select", false) ==
+          DispatchError::UnknownVerb);
+    CHECK(show.dispatch("exec.blackout", "", false) ==
+          DispatchError::NeedsConfirmation);
+    CHECK(show.confirm_pending() == DispatchError::Ok);
+    CHECK(show.intents().back().verb == "toggle_sim");
+    std::size_t before_retract = show.intents().size();
+    CHECK(show.retract_last());
+    CHECK(show.intents().size() == before_retract - 1 && !show.can_redo());
+    CHECK(show.remove_entry("grp.2"));
+    CHECK(show.search("gruppo:washes").empty());
+    // C ABI live path.
+    lumen_palette* lp = lumen_palette_create();
+    CHECK(lumen_palette_add_entry(lp, "cue.1", 3, "Cue 1 Intro",
+          "fade-in 3s", "scena,intro", 1, 1, 0) == 0);
+    CHECK(lumen_palette_add_entry(lp, "cue.1", 3, "Dup", "", "", 1, 1, 0) == 4);
+    CHECK(lumen_palette_add_entry(lp, "x", 99, "Bad", "", "", -1, 1, 0) == -1);
+    CHECK(lumen_palette_search(lp, "intro", buf, sizeof buf) == 1);
+    CHECK(std::strstr(buf, "cue.1") != nullptr &&
+          std::strstr(buf, "go_sim") != nullptr);
+    CHECK(lumen_palette_dispatch_selected(lp, "", 0) == 0);
+    CHECK(lumen_palette_can_undo(lp) == 1);
+    CHECK(lumen_palette_dispatch(lp, "cue.1", "dmx_tx", 1) == 4);
+    CHECK(lumen_palette_blocked_count(lp) == 1);
+    CHECK(lumen_palette_intent_at(lp, 0, buf, sizeof buf) == 1 &&
+          std::strstr(buf, "go_sim") != nullptr);
+    CHECK(lumen_palette_add_entry_ex(lp, "exec.main", 4,
+          "Executor MAIN SEQ", "cue 1", "esecutore,main seq", 1, 1, 0,
+          "go_sim") == 0);
+    CHECK(lumen_palette_search(lp, "esecutore:main", buf, sizeof buf) == 1);
+    CHECK(std::strstr(buf, "go_sim") != nullptr);
+    CHECK(lumen_palette_dispatch(lp, "exec.main", "", 0) == 0);
+    CHECK(lumen_palette_retract_last(lp) == 1);
+    CHECK(lumen_palette_intent_count(lp) == 1 &&
+          lumen_palette_can_redo(lp) == 0);
+    CHECK(lumen_palette_undo(lp) == 1 && lumen_palette_intent_count(lp) == 0);
+    CHECK(lumen_palette_redo(lp) == 1 && lumen_palette_intent_count(lp) == 1);
+    lumen_palette_destroy(lp);
     std::printf("%s %d/%d\n", passed == total ? "PASS" : "FAIL", passed, total);
     return passed == total ? 0 : 1;
 }

@@ -69,6 +69,7 @@ bool StageCanvas::setVenue(const std::string& kind, double stageW,
   auto v = buildVenue(*k, p);
   if (!v) { error_ = "venue build failed"; return false; }
   venue_ = *v;
+  clearHistory();  // geometry changed under recorded placements
   for (auto& [id, pl] : placements_) { (void)id; clampPlacement(pl); }
   error_.clear();
   return true;
@@ -90,6 +91,7 @@ bool StageCanvas::setTruss(const std::string& kind, double widthM,
   auto t = buildTrussLayout(p, truss_.name.empty() ? "Main" : truss_.name);
   if (!t) { error_ = "truss build failed"; return false; }
   truss_ = *t;
+  clearHistory();
   for (auto& [id, pl] : placements_) {
     (void)id;
     if (!pl.hangRun.empty() && !truss_.run(pl.hangRun)) {
@@ -161,6 +163,7 @@ SyncReport StageCanvas::syncPatch(const std::vector<CanvasFixture>& fixtures) {
     fixtures_[f.id] = f;  // patch meta always refreshed
     ++idx;
   }
+  if (r.removed > 0) clearHistory();  // snapshots may name dropped ids
   r.total = int(placements_.size());
   return r;
 }
@@ -184,13 +187,7 @@ void StageCanvas::setGrid(double gridM, bool enabled, double angleStepDeg) {
     angleStep_ = std::clamp(angleStepDeg, 1.0, 90.0);
 }
 
-bool StageCanvas::moveFixture(int fixtureId, double xM, double zM) {
-  auto it = placements_.find(fixtureId);
-  if (it == placements_.end()) { error_ = "fixture not on canvas"; return false; }
-  if (!std::isfinite(xM) || !std::isfinite(zM)) {
-    error_ = "non-finite move"; return false;
-  }
-  Placement& p = it->second;
+void StageCanvas::applyMove(Placement& p, double xM, double zM) {
   p.position.x = snapValue(xM);
   p.position.z = snapValue(zM);
   // Hang-attach: nearest flown run within 0.6 m in plan view wins.
@@ -204,6 +201,16 @@ bool StageCanvas::moveFixture(int fixtureId, double xM, double zM) {
   clampPlacement(p);
   if (!p.hangRun.empty()) p.position.y = truss_.params.trimHeightM;
   p.placed = true;
+}
+
+bool StageCanvas::moveFixture(int fixtureId, double xM, double zM) {
+  auto it = placements_.find(fixtureId);
+  if (it == placements_.end()) { error_ = "fixture not on canvas"; return false; }
+  if (!std::isfinite(xM) || !std::isfinite(zM)) {
+    error_ = "non-finite move"; return false;
+  }
+  pushHistory("move #" + std::to_string(fixtureId));
+  applyMove(it->second, xM, zM);
   error_.clear();
   return true;
 }
@@ -213,6 +220,7 @@ bool StageCanvas::rotateFixture(int fixtureId, double yawDeg) {
   if (it == placements_.end() || !std::isfinite(yawDeg)) {
     error_ = "rotate: unknown fixture or non-finite yaw"; return false;
   }
+  pushHistory("rotate #" + std::to_string(fixtureId));
   it->second.yawDeg = snapYaw(yawDeg);
   error_.clear();
   return true;
@@ -226,6 +234,7 @@ bool StageCanvas::hangFixture(int fixtureId, const std::string& runName,
       !std::isfinite(distAlongM)) {
     error_ = "hang: unknown fixture/run"; return false;
   }
+  pushHistory("hang #" + std::to_string(fixtureId) + " on " + runName);
   it->second.position = run->pointAt(snapValue(distAlongM));
   it->second.hangRun = run->name;
   it->second.placed = true;
@@ -237,6 +246,7 @@ int StageCanvas::distributeOnRun(const std::string& runName) {
   const TrussRun5* run = truss_.run(runName);
   if (!run || !run->flown || placements_.empty()) return 0;
   auto pts = hangPointsAlong(*run, int(placements_.size()), 0.5);
+  pushHistory("distribute on " + runName);
   int i = 0;
   for (auto& [id, p] : placements_) {
     (void)id;
@@ -245,6 +255,195 @@ int StageCanvas::distributeOnRun(const std::string& runName) {
     p.placed = true;
   }
   return i;
+}
+
+
+// ------------------------------------------------- batch + undo/redo
+void StageCanvas::pushHistory(const std::string& label) {
+  undo_.push_back({label, placements_});
+  if (undo_.size() > 64) undo_.erase(undo_.begin());
+  redo_.clear();  // a fresh edit invalidates the redo branch
+}
+bool StageCanvas::undo() {
+  if (undo_.empty()) { error_ = "nothing to undo"; return false; }
+  redo_.push_back({undo_.back().label, placements_});
+  placements_ = undo_.back().placements;
+  undo_.pop_back();
+  error_.clear();
+  return true;
+}
+bool StageCanvas::redo() {
+  if (redo_.empty()) { error_ = "nothing to redo"; return false; }
+  undo_.push_back({redo_.back().label, placements_});
+  placements_ = redo_.back().placements;
+  redo_.pop_back();
+  error_.clear();
+  return true;
+}
+
+bool batchOpFromString(const std::string& name, BatchOp* out) {
+  static const std::map<std::string, BatchOp> kOps = {
+      {"align-left", BatchOp::AlignLeft},
+      {"align-center-x", BatchOp::AlignCenterX},
+      {"align-right", BatchOp::AlignRight},
+      {"align-back", BatchOp::AlignBack},
+      {"align-center-z", BatchOp::AlignCenterZ},
+      {"align-front", BatchOp::AlignFront},
+      {"distribute-x", BatchOp::DistributeX},
+      {"distribute-z", BatchOp::DistributeZ},
+      {"mirror-x", BatchOp::MirrorX}, {"mirror-z", BatchOp::MirrorZ},
+      {"nudge", BatchOp::Nudge}, {"rotate-group", BatchOp::RotateGroup}};
+  auto it = kOps.find(name);
+  if (it == kOps.end() || !out) return false;
+  *out = it->second;
+  return true;
+}
+
+int StageCanvas::batchTransform(const std::vector<int>& ids, BatchOp op,
+                                double dx, double dz) {
+  auto reject = [&](const std::string& e) { error_ = e; return 0; };
+  if (ids.empty()) return reject("batch: empty selection");
+  if (!std::isfinite(dx) || !std::isfinite(dz))
+    return reject("batch: non-finite parameter");
+  std::set<int> seen;
+  for (int id : ids) {
+    if (!seen.insert(id).second)
+      return reject("batch: duplicate fixture #" + std::to_string(id));
+    if (!placements_.count(id))
+      return reject("batch: fixture #" + std::to_string(id) +
+                    " not on canvas (nothing moved)");
+  }
+  const bool distribute = op == BatchOp::DistributeX ||
+                          op == BatchOp::DistributeZ;
+  if (distribute && ids.size() < 3)
+    return reject("batch: distribute needs >= 3 fixtures");
+  if (!distribute && op != BatchOp::Nudge && ids.size() < 2)
+    return reject("batch: needs >= 2 fixtures");
+  double minX = 1e30, maxX = -1e30, minZ = 1e30, maxZ = -1e30, cx = 0, cz = 0;
+  for (int id : ids) {
+    const Vec3& v = placements_.at(id).position;
+    minX = std::min(minX, v.x); maxX = std::max(maxX, v.x);
+    minZ = std::min(minZ, v.z); maxZ = std::max(maxZ, v.z);
+    cx += v.x; cz += v.z;
+  }
+  cx /= double(ids.size()); cz /= double(ids.size());
+  // Compute every target BEFORE mutating (atomicity), then apply.
+  struct Target { int id; double x, z; bool setYaw; double yaw; };
+  std::vector<Target> targets;
+  auto cur = [&](int id) { return placements_.at(id).position; };
+  auto yawOf = [&](int id) { return placements_.at(id).yawDeg; };
+  switch (op) {
+    case BatchOp::AlignLeft: case BatchOp::AlignCenterX:
+    case BatchOp::AlignRight: {
+      double x = op == BatchOp::AlignLeft ? minX
+                 : op == BatchOp::AlignRight ? maxX : cx;
+      for (int id : ids) targets.push_back({id, x, cur(id).z, false, 0});
+      break; }
+    case BatchOp::AlignBack: case BatchOp::AlignCenterZ:
+    case BatchOp::AlignFront: {
+      double z = op == BatchOp::AlignBack ? minZ
+                 : op == BatchOp::AlignFront ? maxZ : cz;
+      for (int id : ids) targets.push_back({id, cur(id).x, z, false, 0});
+      break; }
+    case BatchOp::DistributeX: case BatchOp::DistributeZ: {
+      bool xAxis = op == BatchOp::DistributeX;
+      std::vector<int> sorted = ids;
+      std::sort(sorted.begin(), sorted.end(), [&](int a, int b) {
+        return xAxis ? cur(a).x < cur(b).x : cur(a).z < cur(b).z; });
+      double lo = xAxis ? minX : minZ, hi = xAxis ? maxX : maxZ;
+      for (size_t i = 0; i < sorted.size(); ++i) {
+        double t = lo + (hi - lo) * double(i) / double(sorted.size() - 1);
+        int id = sorted[i];
+        targets.push_back({id, xAxis ? t : cur(id).x,
+                           xAxis ? cur(id).z : t, false, 0});
+      }
+      break; }
+    case BatchOp::MirrorX:
+      for (int id : ids)
+        targets.push_back({id, 2 * cx - cur(id).x, cur(id).z, true,
+                           snapYaw(-yawOf(id))});
+      break;
+    case BatchOp::MirrorZ:
+      for (int id : ids)
+        targets.push_back({id, cur(id).x, 2 * cz - cur(id).z, true,
+                           snapYaw(180 - yawOf(id))});
+      break;
+    case BatchOp::Nudge:
+      for (int id : ids)
+        targets.push_back({id, cur(id).x + dx, cur(id).z + dz, false, 0});
+      break;
+    case BatchOp::RotateGroup: {
+      double rad = dx * 3.14159265358979323846 / 180.0;
+      double c = std::cos(rad), sn = std::sin(rad);
+      for (int id : ids) {
+        double ox = cur(id).x - cx, oz = cur(id).z - cz;
+        targets.push_back({id, cx + ox * c - oz * sn,
+                           cz + ox * sn + oz * c, true,
+                           snapYaw(yawOf(id) + dx)});
+      }
+      break; }
+  }
+  static const char* kNames[] = {"align-left", "align-center-x",
+      "align-right", "align-back", "align-center-z", "align-front",
+      "distribute-x", "distribute-z", "mirror-x", "mirror-z", "nudge",
+      "rotate-group"};
+  pushHistory(std::string(kNames[size_t(op)]) + " x" +
+              std::to_string(ids.size()));
+  for (const auto& t : targets) {
+    Placement& pl = placements_.at(t.id);
+    applyMove(pl, t.x, t.z);
+    if (t.setYaw) pl.yawDeg = t.yaw;
+  }
+  error_.clear();
+  return int(targets.size());
+}
+
+
+std::vector<int> StageCanvas::selectInRect(double x0, double z0,
+                                           double x1, double z1) {
+  if (!finite3(x0, z0, x1) || !std::isfinite(z1)) {
+    error_ = "select-rect: non-finite corner";
+    return {};
+  }
+  const double loX = std::min(x0, x1), hiX = std::max(x0, x1);
+  const double loZ = std::min(z0, z1), hiZ = std::max(z0, z1);
+  std::vector<int> out;
+  for (const auto& [id, pl] : placements_)
+    if (pl.placed && pl.position.x >= loX && pl.position.x <= hiX &&
+        pl.position.z >= loZ && pl.position.z <= hiZ)
+      out.push_back(id);
+  error_.clear();
+  return out;
+}
+
+std::vector<int> StageCanvas::selectInPolygon(
+    const std::vector<std::pair<double, double>>& pts) {
+  if (pts.size() < 3) { error_ = "select-lasso: needs >= 3 points"; return {}; }
+  if (pts.size() > 4096) { error_ = "select-lasso: too many points (cap 4096)"; return {}; }
+  for (const auto& [x, z] : pts)
+    if (!std::isfinite(x) || !std::isfinite(z)) {
+      error_ = "select-lasso: non-finite point";
+      return {};
+    }
+  auto inside = [&](double px, double pz) {
+    bool odd = false;
+    for (size_t i = 0, j = pts.size() - 1; i < pts.size(); j = i++) {
+      const double xi = pts[i].first, zi = pts[i].second;
+      const double xj = pts[j].first, zj = pts[j].second;
+      // Boundary counts as inside (fixture exactly on the lasso edge).
+      Vec3 p{px, 0, pz}, a{xi, 0, zi}, b{xj, 0, zj};
+      if (distToSegmentXZ(p, a, b, nullptr) < 1e-9) return true;
+      if ((zi > pz) != (zj > pz) &&
+          px < (xj - xi) * (pz - zi) / (zj - zi) + xi)
+        odd = !odd;
+    }
+    return odd;
+  };
+  std::vector<int> out;
+  for (const auto& [id, pl] : placements_)
+    if (pl.placed && inside(pl.position.x, pl.position.z)) out.push_back(id);
+  error_.clear();
+  return out;
 }
 
 std::vector<double> StageCanvas::gridLinesX() const {
@@ -574,7 +773,14 @@ std::string StageCanvas::stateJson() const {
     if (!first) s += ",";
     first = false; s += jsonStr(d);
   }
-  s += "],\"disclaimer\":" + jsonStr(venue_.disclaimer) + "}";
+  s += "],\"history\":{\"canUndo\":" +
+       std::string(canUndo() ? "true" : "false") +
+       ",\"canRedo\":" + (canRedo() ? "true" : "false") +
+       ",\"undoLabel\":" + jsonStr(undoLabel()) +
+       ",\"redoLabel\":" + jsonStr(redoLabel()) +
+       ",\"undoDepth\":" + std::to_string(undoDepth()) +
+       ",\"redoDepth\":" + std::to_string(redoDepth()) + "}";
+  s += ",\"disclaimer\":" + jsonStr(venue_.disclaimer) + "}";
   return s;
 }
 

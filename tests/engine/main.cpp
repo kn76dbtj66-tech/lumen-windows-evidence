@@ -317,7 +317,7 @@ static void testDmxEngineMirrorEquivalence() {
     e.setProgrammerAttribute(12, "BLUE", 0.77);
     e.tick();
     const core::DmxEngine& mirror = e.syncToDmxEngine();
-    CHECK(mirror.layerNames().size() == 5);
+    CHECK(mirror.layerNames().size() == 10);  // + sneak pri 38  // + park 50, highlight 45
     bool match = true;
     for (int u : e.universeIds())
         for (int ch = 1; ch <= 512; ++ch)
@@ -386,6 +386,46 @@ static void testAiHooks() {
     CHECK(hooks.apply(fxP.id, &error));
     CHECK(e.effectCount() == fxBefore + 1);
     CHECK(hooks.rollback(fxP.id, &error));
+    CHECK(e.effectCount() == fxBefore);
+
+    // Effect stack: explicit non-contiguous selection + duty, update in
+    // place with rollback, strict rejection (no silent fixture drop).
+    AiIntent fx2; fx2.subsystem = kSubsystemEffects; fx2.action = "add";
+    fx2.params = {{"id", 21}, {"speed", 1.5}, {"amplitude", 0.35},
+                  {"offset", 0.5}, {"phaseSpread", 0.5},
+                  {"pulseWidth", 0.25}, {"running", 1}};
+    fx2.text = {{"attribute", "DIMMER"}, {"waveform", "SQUARE"},
+                {"fixtures", "11,13"}, {"name", "Stack test"}};
+    AiProposal fx2P = hooks.suggest(fx2);
+    CHECK(fx2P.valid);
+    CHECK(hooks.apply(fx2P.id, &error));
+    CHECK(e.effectCount() == fxBefore + 1);
+    const std::string fxSnap = hooks.snapshot(kSubsystemEffects);
+    CHECK(fxSnap.find("\"fixtureIds\":[11,13]") != std::string::npos);
+    CHECK(fxSnap.find("\"waveform\":\"SQUARE\"") != std::string::npos);
+    CHECK(fxSnap.find("\"pulseWidth\":0.25") != std::string::npos);
+    AiIntent fxBad = fx2; fxBad.params["id"] = 22;
+    fxBad.text["fixtures"] = "11,999";
+    CHECK(!hooks.suggest(fxBad).valid);  // unknown fixture rejects all
+    AiIntent fxDup = fx2;
+    CHECK(!hooks.suggest(fxDup).valid);  // add with taken id rejected
+    AiIntent fxUpd = fx2; fxUpd.action = "update";
+    fxUpd.params["speed"] = 2.5; fxUpd.params["pulseWidth"] = 0.75;
+    fxUpd.text["fixtures"] = "13,11";  // order kept (phase order)
+    AiProposal fxUpdP = hooks.suggest(fxUpd);
+    CHECK(fxUpdP.valid);
+    CHECK(hooks.apply(fxUpdP.id, &error));
+    CHECK(e.effectCount() == fxBefore + 1);  // update, not a second effect
+    const std::string fxSnap2 = hooks.snapshot(kSubsystemEffects);
+    CHECK(fxSnap2.find("\"fixtureIds\":[13,11]") != std::string::npos);
+    CHECK(fxSnap2.find("\"pulseWidth\":0.75") != std::string::npos);
+    CHECK(hooks.rollback(fxUpdP.id, &error));
+    CHECK(hooks.snapshot(kSubsystemEffects)
+              .find("\"pulseWidth\":0.25") != std::string::npos);
+    AiIntent fxUpdBad = fxUpd; fxUpdBad.params["id"] = 99;
+    CHECK(!hooks.suggest(fxUpdBad).valid);  // update unknown id rejected
+    CHECK(e.removeEffect(21));
+    CHECK(!e.removeEffect(21));
     CHECK(e.effectCount() == fxBefore);
 
     // Patch: valid patch + rollback; colliding patch rejected.
@@ -552,6 +592,17 @@ static void testCApi() {
     CHECK(needed > 0 && needed < static_cast<int>(sizeof buf));
     CHECK(std::strstr(buf, "Wash 1") != nullptr);
     CHECK(std::strstr(buf, "\"universe\":2") != nullptr);
+    needed = lumen_engine_group_list_json(e, buf, sizeof buf);
+    CHECK(needed > 0 && needed < static_cast<int>(sizeof buf));
+    CHECK(std::strstr(buf, "\"name\":\"Washes\"") != nullptr);
+    CHECK(std::strstr(buf, "\"fixtureIds\":[11,12,13,14]") != nullptr);
+    needed = lumen_engine_preset_list_json(e, buf, sizeof buf);
+    CHECK(needed > 0 && needed < static_cast<int>(sizeof buf));
+    CHECK(std::strstr(buf, "\"name\":\"Warm\"") != nullptr);
+    CHECK(std::strstr(buf, "\"pool\":\"COLOR\"") != nullptr);
+    CHECK(std::strstr(buf, "\"name\":\"Centre\"") != nullptr);
+    CHECK(lumen_engine_group_list_json(nullptr, buf, sizeof buf) == -1);
+    CHECK(lumen_engine_preset_list_json(nullptr, buf, sizeof buf) == -1);
     needed = lumen_engine_cue_list_json(e, buf, sizeof buf);
     CHECK(std::strstr(buf, "House") != nullptr);
     CHECK(std::strstr(buf, "\"current\":true") != nullptr);
@@ -761,6 +812,10 @@ static void testBindingLayerE2E() {
     lumen_engine_destroy(big);
 }
 
+int runExecutorOutputTests();
+int runShowExecutorTests();  // tests/engine/executor_output_tests.cpp
+int runCApiExecutorTests();  // tests/engine/c_api_executor_tests.cpp
+
 int main() {
     testCueGoFadeTrackingFollow();
     testCueOnlyAndStore();
@@ -774,6 +829,9 @@ int main() {
     testBenchmarks();
     testCApi();
     testBindingLayerE2E();
+    g_failures += runExecutorOutputTests();
+    g_failures += runShowExecutorTests();
+    g_failures += runCApiExecutorTests();
     std::cout << "engine tests: " << g_checks << " checks, " << g_failures
               << " failures\n";
     return g_failures == 0 ? 0 : 1;

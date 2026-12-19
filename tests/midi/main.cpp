@@ -343,12 +343,12 @@ int main() {
   // in-memory surface untouched; valid file round-trips.
   {
     namespace fs = std::filesystem;
-    const std::string okPath = (std::filesystem::temp_directory_path() / "lumen_midi_surface_test.json").string();
+    const std::string okPath = "lumen_midi_surface_test.json";
     Surface s; CHECK(s.addControl(fader("f1")));
     CHECK(s.saveFile(okPath));
     Surface s2; CHECK(s2.loadFile(okPath));
     CHECK(s2.controls().size() == 1);
-    const std::string big = (std::filesystem::temp_directory_path() / "lumen_midi_surface_big.json").string();
+    const std::string big = "lumen_midi_surface_big.json";
     { std::ofstream f(big, std::ios::binary); }
     fs::resize_file(big, kMaxSurfaceFileBytes + 1);
     CHECK(!s2.loadFile(big));
