@@ -1,6 +1,7 @@
 // Fixture Studio depth tests. Standalone until CMake globs src/fstudio +
 // tests/fstudio (see tests/fstudio/README.md for the build line).
 #include "lumen/fstudio/fstudio.hpp"
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>

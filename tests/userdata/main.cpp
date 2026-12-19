@@ -1,5 +1,6 @@
 #include "lumen/userdata/userdata.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <iostream>
 #include <string>

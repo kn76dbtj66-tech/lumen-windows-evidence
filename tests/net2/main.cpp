@@ -3,6 +3,7 @@
 //        tests/net2/main.cpp -o /tmp/net2_tests && /tmp/net2_tests
 #include "lumen/net2/net2.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <variant>
 
