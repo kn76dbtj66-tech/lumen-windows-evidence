@@ -379,3 +379,11 @@ foreach(t IN ITEMS ai fixtures catalog i18n engine teach)
   endif()
 endforeach()
 
+# Diagnostic: surface failing ctest output as Actions annotations.
+if(MSVC AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_wrap.py")
+  get_property(_all_tests DIRECTORY PROPERTY TESTS)
+  foreach(t IN LISTS _all_tests)
+    set_tests_properties(${t} PROPERTIES CROSSCOMPILING_EMULATOR
+      "python;${CMAKE_CURRENT_SOURCE_DIR}/tools/test_wrap.py")
+  endforeach()
+endif()
