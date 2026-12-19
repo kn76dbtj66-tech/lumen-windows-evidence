@@ -1,5 +1,6 @@
 #include "lumen/showinter/showinter.hpp"
 
+#include <iterator>
 #include <algorithm>
 #include <utility>
 

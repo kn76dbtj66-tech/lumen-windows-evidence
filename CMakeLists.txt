@@ -29,8 +29,8 @@ enable_testing()
 # interleaved slice of modules to test, pulling in only their dependency
 # closure as libraries. CI runs the chunks as parallel matrix jobs so one
 # module's MSVC failure cannot block evidence for the rest.
-set(LUMEN_EVIDENCE_CHUNK "2" CACHE STRING "Chunk index to build/test, empty = all")
-set(LUMEN_EVIDENCE_CHUNKS 6 CACHE STRING "Number of chunks")
+set(LUMEN_EVIDENCE_CHUNK "1" CACHE STRING "Chunk index to build/test, empty = all")
+set(LUMEN_EVIDENCE_CHUNKS 2 CACHE STRING "Number of chunks")
 set(MODULES_ALL
  a11ydata a11yinter a11yrobust adaptmap adaptune ai aihgate annotate appendlog arm64pi artdiag 
  artdisc asrmodel asrpipe assets attrdata audback auddata audinter audio audio10 audio11 audio12 
@@ -87,7 +87,7 @@ set(MODULES_ALL
  trackstruct trigger unimap updroll usbaudpi usbupd userdata usrinter usrrobust venue venuedata 
  venueinter venuerobust videng video2 videodata vidinter vidrobust vidshare viewports viz2 vocal 
  voice voiceconv voiceui warp wavetl windata winevid winevidence wininter winqa winrobust winstall 
- winuia workspace xchgdata xchginter xchgrobust )
+ winuia workspace xchgdata xchginter xchgrobust ledwalldepth presetdepth colordepth scheddepth engine2 trussdepth gobodepth fxnodedepth faildepth optdepth sessdepth swapdepth autodepth chandepth binddepth sitdepth automodepth capdepth nldepth lookdepth tempdepth netdepth camdepth scriptdepth beamdepth plistdepth archdepth tierdepth teachdepth dlgdepth traindepth viddepth gdtfdepth diffdepth mvrdepth artrxdepth bmpdepth sacnrxdepth netreddepth ltcdepth warpdepth hazedepth modeldepth sharedepth )
 set(DEPS_audio4 audio3)
 set(DEPS_camera_ai audio modules)
 set(DEPS_cmd3 cmd2)
@@ -279,6 +279,41 @@ set(DEPS_prog7 prog6)
 set(DEPS_prog8 prog7)
 set(DEPS_prog9 prog8)
 set(DEPS_render2 modules stage2)
+set(DEPS_scheddepth engine2)
+set(DEPS_trussdepth stage5)
+set(DEPS_gobodepth gobo)
+set(DEPS_fxnodedepth fx5)
+set(DEPS_faildepth hal4)
+set(DEPS_optdepth opt3)
+set(DEPS_sessdepth multiop)
+set(DEPS_swapdepth patch3)
+set(DEPS_autodepth autoe2e)
+set(DEPS_chandepth prog10)
+set(DEPS_binddepth convui)
+set(DEPS_sitdepth situation)
+set(DEPS_automodepth director3)
+set(DEPS_capdepth captureback)
+set(DEPS_nldepth copilot)
+set(DEPS_camdepth viz2 render2)
+set(DEPS_scriptdepth scripting)
+set(DEPS_beamdepth beams)
+set(DEPS_plistdepth media2 media3)
+set(DEPS_archdepth director2 director3)
+set(DEPS_tierdepth converse3)
+set(DEPS_teachdepth teach teach2)
+set(DEPS_dlgdepth converse2 converse copilot)
+set(DEPS_viddepth videng)
+set(DEPS_gdtfdepth persist)
+set(DEPS_diffdepth showdiff)
+set(DEPS_mvrdepth persist)
+set(DEPS_artrxdepth net2)
+set(DEPS_bmpdepth fx3 fx5)
+set(DEPS_sacnrxdepth sacnrx)
+set(DEPS_netreddepth netred)
+set(DEPS_ltcdepth timecode)
+set(DEPS_warpdepth warp)
+set(DEPS_modeldepth fixmodel)
+set(DEPS_sharedepth vidshare)
 set(DEPS_stage10 modules)
 set(DEPS_stage11 modules)
 set(DEPS_stage12 modules)
@@ -362,7 +397,7 @@ foreach(m IN LISTS TEST_MODULES)
     add_test(NAME ${m} COMMAND test_${m})
   endif()
 endforeach()
-if(LUMEN_EVIDENCE_CHUNK STREQUAL "" OR LUMEN_EVIDENCE_CHUNK EQUAL 0)
+if(TRUE)  # catalog test in every chunk (depth S05.01 conversion)
   foreach(d IN ITEMS core fixtures modules ai)
     if(NOT TARGET lumen_${d})
       file(GLOB SRC_${d} src/${d}/*.cpp)
@@ -372,6 +407,462 @@ if(LUMEN_EVIDENCE_CHUNK STREQUAL "" OR LUMEN_EVIDENCE_CHUNK EQUAL 0)
   add_executable(test_catalog tests/catalog/main.cpp)
   target_link_libraries(test_catalog PRIVATE lumen_fixtures lumen_core lumen_modules lumen_ai)
   add_test(NAME catalog COMMAND test_catalog)
+endif()
+# Depth conversion tests peso265 (CP409 outdata chunk1, CP410 fxedit in
+# src/fx2 chunk1, CP411 execdepth in src/engine chunk1, CP412 netdata
+# chunk0, CP416 tcdata chunk1, CP417 cuedepth in src/cuedata chunk0,
+# CP420 seldepth in src/selsync chunk1, CP421 beatdata chunk1,
+# CP424 ledwalldepth new module appended at MODULES_ALL tail idx660
+# chunk0, auddata S21.91 chunk1 native idx17,
+# presetdepth S11.01 peso6 new module appended tail idx661 chunk1 native,
+# cmddata S10.91 peso3 CP428 chunk0 idx74, colordepth S09.02 peso7 new
+# module appended tail idx662 chunk0, scheddepth S25.01 peso7 new
+# module appended tail idx663 chunk1 native + engine2 idx664 chunk0
+# lib-only dep (frame_scheduler only, DEPS_scheddepth engine2; no
+# tests/engine2 in batch, chunk0 builds lib, chunk1 closure links it),
+# videodata S20.91 peso3 existing module idx636 chunk0 lib+test forced,
+# trussdepth S16.01 peso7 CP436 new module appended tail idx665 chunk1
+# native + DEPS_trussdepth stage5 (idx580 chunk0, closure links in chunk1),
+# stagedata S16.91 peso3 CP437 existing module idx589 chunk1 native,
+# gobodepth S18.02 peso7 CP439 new module appended tail idx666 chunk0
+# + DEPS_gobodepth gobo (idx283 chunk1; lib+test forced in chunk1),
+# fxnodedepth S15.01 peso7 CP441 new module appended tail idx667 chunk1
+# native + DEPS_fxnodedepth fx5 (idx263 chunk1, closure links in chunk1),
+# faildepth S39.21 peso8 CP444 new module appended tail idx668 chunk0
+# + DEPS_faildepth hal4 (idx302 chunk0, not in chunk1 closure: forced
+# block below creates lumen_hal4 linking hal/hal2 + faildepth lib/test),
+# optdepth S18.01 peso8 CP445 new module appended tail idx669 chunk1
+# native + DEPS_optdepth opt3 (idx417 chunk1, closure links in chunk1;
+# src/opt3/optics.cpp UB hash2 fix synced in batch),
+# sessdepth S27.02 peso10 new module appended tail idx670 chunk0
+# + DEPS_sessdepth multiop (idx405 chunk1, in chunk1 closure;
+# lib+test forced in chunk1 below),
+# swapdepth S07.04 peso7 CP447 new module appended tail idx671 chunk1
+# native + DEPS_swapdepth patch3 (idx436 chunk0, closure links in chunk1),
+# autodepth S29.01 peso10 CP453 new module appended tail idx672 chunk0
+# + DEPS_autodepth autoe2e (idx47 chunk1, in chunk1 closure;
+# lib+test forced in chunk1 below),
+# chandepth S06.01 peso7 CP456 new module appended tail idx673 chunk1
+# native + DEPS_chandepth prog10 (idx486 chunk0, closure links in chunk1),
+# binddepth S02.10 peso10 CP458 new module appended tail idx674 chunk0
+# + DEPS_binddepth convui (idx133 chunk1, in chunk1 closure;
+# lib+test forced in chunk1 below),
+# sitdepth S41.02 peso9 new module appended tail idx675 chunk1 native
+# + DEPS_sitdepth situation (idx561 chunk1, closure links in chunk1),
+# automodepth M13.05 peso10 CP463 new module appended tail idx676 chunk0
+# + DEPS_automodepth director3 (idx198 chunk0, already in chunk1 closure;
+# lib+test forced in chunk1 below),
+# capdepth S21.01 peso9 CP465 new module appended tail idx677 chunk1
+# native + DEPS_capdepth captureback (idx63 chunk1, closure links in chunk1),
+# nldepth S30.01 peso9 CP462 new module appended tail idx678 chunk0
+# + DEPS_nldepth copilot (idx135 chunk1, in chunk1 closure;
+# lib+test forced in chunk1 below),
+# lookdepth M14.03 peso9 CP468 new module appended tail idx679 chunk1
+# native, no extra deps (own headers + stdlib only),
+# tempdepth S28.01 peso9 CP469 new module appended tail idx680 chunk0,
+# no extra deps (own headers + stdlib only; lib+test forced in chunk1
+# below),
+# netdepth M12.03 peso9 CP471 new module appended tail idx681 chunk1
+# native, no extra deps (own headers + stdlib only),
+# camdepth M8.01 peso8 CP473 new module appended tail idx682 chunk0
+# + DEPS_camdepth viz2 render2 (direct include viz2/camera_path2.hpp;
+# viz2 idx641 chunk1 DEPS modules render2, render2 idx527 chunk1
+# DEPS modules stage2: both already in chunk1 closure, lib+test
+# forced in chunk1 below),
+# scriptdepth S10.04 peso8 CP475 new module appended tail idx683 chunk1
+# native + DEPS_scriptdepth scripting (direct include
+# scripting/scripting.hpp; scripting idx543 chunk1 native, already in
+# chunk1 closure/core, no forced block needed),
+# beamdepth M8.03 peso8 CP478 new module appended tail idx684 chunk0
+# + DEPS_beamdepth beams (direct include beams/beams.hpp; beams idx50
+# chunk0, not in chunk1 closure: forced block below creates lumen_beams
+# + beamdepth lib/test in chunk1),
+# plistdepth S20.02 peso8 CP479 new module appended tail idx685 chunk1
+# native + DEPS_plistdepth media2 media3 (direct includes
+# media2/content.hpp + media3/library.hpp; media2 idx383/media3 idx389
+# chunk1 native, already in chunk1 closure, no forced block needed),
+# archdepth M13.01 peso8 CP481 new module appended tail idx686 chunk0
+# + DEPS_archdepth director2 director3 (direct includes
+# director2/safety_envelope.hpp + director3/safety19.hpp; director2
+# idx196/director3 idx198 chunk0 but already in chunk1 closure via
+# director chain, lib+test forced in chunk1 below),
+# tierdepth S41.05 peso8 CP482 new module appended tail idx687 chunk1
+# native + DEPS_tierdepth converse3 (direct include
+# converse3/converse3.hpp; converse3 idx119 chunk1 native, already in
+# chunk1 closure, no forced block needed),
+# teachdepth S29.02 peso8 CP483 new module appended tail idx688 chunk0
+# + DEPS_teachdepth teach teach2 (direct includes teach/teach.hpp +
+# teach2/{active,contextual,online,quality}.hpp; teach idx607 chunk1
+# in closure, teach2 idx608 chunk0 NOT in chunk1 closure: forced
+# block below creates lumen_teach2 + teachdepth lib/test in chunk1),
+# dlgdepth S41.01 peso8 CP485 Vega new module appended tail idx689 chunk1
+# native + DEPS_dlgdepth converse2 converse copilot (declared; direct
+# include converse2/converse2.hpp only, converse2 idx111 chunk1 DEPS
+# converse idx100, converse DEPS copilot idx135+engine: closure already
+# in chunk1, no forced block needed),
+# traindepth M15.04 peso8 CP485 Nova (closed during Astro work, ledger
+# verified) new module appended tail idx690 chunk0, no extra deps (own
+# headers + stdlib only; lib+test forced in chunk1 below),
+# viddepth S20.01 peso8 CP487 Vega new module appended tail idx691 chunk1
+# native + DEPS_viddepth videng (direct include videng/videng.hpp;
+# videng idx634 chunk0, closure links lib in chunk1, no forced needed),
+# gdtfdepth S35.01 peso7 CP488 (closed during Astro work, ledger verified)
+# new module appended tail idx692 chunk0 + DEPS_gdtfdepth persist (direct
+# include persist/gdtf.hpp, parseDescriptionXml only; persist not in
+# MODULES_ALL, minimal closure synced src/persist/{gdtf,xml,zip,persist}.cpp
+# + headers {gdtf,xml,zip,persist}.hpp, mvr excluded, zip needs crc32 from
+# persist.cpp; chunk0 closure creates lumen_persist, chunk1 forced block
+# below creates lumen_persist + gdtfdepth lib/test),
+# diffdepth S27.05 peso7 CP492 Vega new module appended tail idx693 chunk1
+# native + DEPS_diffdepth showdiff (direct include showdiff/showdiff.hpp;
+# showdiff idx553 chunk1 native, already in chunk1 closure, no forced
+# block needed),
+# mvrdepth S35.02 peso7 CP494 Nova new module appended tail idx694 chunk0
+# + DEPS_mvrdepth persist (direct include persist/mvr.hpp, persist::mvr
+# parseXml; persist closure completed with src/persist/mvr.cpp +
+# include/lumen/persist/mvr.hpp synced hash-identical, mvr.cpp needs
+# xml+zip already in closure; chunk0 closure creates lumen_persist via
+# DEPS, chunk1 forced block below creates lumen_mvrdepth lib/test linking
+# lumen_persist already created for gdtfdepth),
+# artrxdepth S24.01 peso7 CP496 Vega new module appended tail idx695 chunk1
+# native + DEPS_artrxdepth net2 (direct include net2/net2.hpp, lumen::net2
+# probe; net2 idx407 chunk1 native, already in chunk1 closure, no forced
+# block needed),
+# bmpdepth S14.05 peso7 CP498 Nova new module appended tail idx696 chunk0
+# + DEPS_bmpdepth fx3 fx5 (direct includes fx3/fx3.hpp + fx5/fx5.hpp;
+# fx3 idx261/fx5 idx263 chunk1 native, already in chunk1 closure; chunk1
+# forced block below creates lumen_bmpdepth lib/test linking fx3/fx5),
+# sacnrxdepth S24.02 peso7 CP499 Vega new module appended tail idx697
+# chunk1 native + DEPS_sacnrxdepth sacnrx (direct include
+# sacnrx/sacnrx.hpp; sacnrx idx537 chunk1 native, already in chunk1
+# closure, no forced block needed),
+# netreddepth S24.06 peso7 CP501 Vega new module appended tail idx698
+# chunk0 + DEPS_netreddepth netred (direct include netred/netred.hpp;
+# netred idx412 chunk0, NOT in chunk1 closure: chunk1 forced block
+# below creates lumen_netred + netreddepth lib/test),
+# ltcdepth S23.01 peso7 CP502 Nova (closed during Astro work, ledger
+# verified) new module appended tail idx699 chunk1 native +
+# DEPS_ltcdepth timecode (direct include timecode/timecode.hpp;
+# timecode idx616 chunk0, closure links lib in chunk1, no forced
+# block needed),
+# warpdepth S20.04 peso7 CP505 Vega new module appended tail idx700
+# chunk0 + DEPS_warpdepth warp (direct include warp/warp.hpp;
+# warp idx646 chunk0, NOT in chunk1 closure: chunk1 forced block
+# below creates lumen_warp + warpdepth lib/test),
+# hazedepth S18.04 peso8 CP506 Nova new module appended tail idx701
+# chunk1 native, no core dep (own headers + stdlib only, no forced
+# block needed),
+# modeldepth S17.02 peso7 CP508 Vega new module appended tail idx702
+# chunk0 + DEPS_modeldepth fixmodel (direct include
+# fixmodel/fixmodel.hpp; fixmodel idx243 chunk1 native already in
+# chunk1 closure, chunk1 forced block below creates modeldepth
+# lib/test linking lumen_fixmodel),
+# sharedepth S20.03 peso8 CP510 Nova new module appended tail idx703
+# chunk1 native + DEPS_sharedepth vidshare (direct include
+# vidshare/vidshare.hpp; vidshare idx639 chunk1 native already in
+# chunk1 closure, no forced block needed):
+# fxeditdepth/execdepth/cuedepth/seldepth/ledwalldepth/cmddata/colordepth tests are not
+# tests/<module>/main.cpp of fx2/engine/cuedata/selsync and netdata is
+# even, so force them into chunk1. One green chunk1 job then
+# evidences every peso415 row (catalog already runs in every chunk;
+# teach/dir/patch/pal/macro/user/outdata/fx2/engine/tcdata/beatdata/
+# selsync/auddata/presetdepth are chunk1 modules).
+if(LUMEN_EVIDENCE_CHUNK STREQUAL "1" OR LUMEN_EVIDENCE_CHUNK STREQUAL "")
+  if(NOT TARGET lumen_netdata)
+    file(GLOB SRC_netdata src/netdata/*.cpp)
+    add_library(lumen_netdata STATIC ${SRC_netdata})
+  endif()
+  if(NOT TARGET test_netdata AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/netdata/main.cpp)
+    add_executable(test_netdata tests/netdata/main.cpp)
+    target_link_libraries(test_netdata PRIVATE lumen_netdata)
+    add_test(NAME netdata COMMAND test_netdata)
+  endif()
+  if(NOT TARGET test_fxeditdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/fxeditdepth/main.cpp)
+    add_executable(test_fxeditdepth tests/fxeditdepth/main.cpp)
+    target_link_libraries(test_fxeditdepth PRIVATE lumen_fx2)
+    add_test(NAME fxeditdepth COMMAND test_fxeditdepth)
+  endif()
+  if(NOT TARGET test_execdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/execdepth/main.cpp)
+    add_executable(test_execdepth tests/execdepth/main.cpp)
+    target_link_libraries(test_execdepth PRIVATE lumen_engine)
+    add_test(NAME execdepth COMMAND test_execdepth)
+  endif()
+  if(NOT TARGET lumen_cuedata)
+    file(GLOB SRC_cuedata src/cuedata/*.cpp)
+    add_library(lumen_cuedata STATIC ${SRC_cuedata})
+  endif()
+  if(NOT TARGET test_cuedepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/cuedepth/main.cpp)
+    add_executable(test_cuedepth tests/cuedepth/main.cpp)
+    target_link_libraries(test_cuedepth PRIVATE lumen_cuedata)
+    add_test(NAME cuedepth COMMAND test_cuedepth)
+  endif()
+  if(NOT TARGET test_seldepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/seldepth/main.cpp)
+    add_executable(test_seldepth tests/seldepth/main.cpp)
+    target_link_libraries(test_seldepth PRIVATE lumen_selsync)
+    add_test(NAME seldepth COMMAND test_seldepth)
+  endif()
+  if(NOT TARGET lumen_ledwalldepth)
+    file(GLOB SRC_ledwalldepth src/ledwalldepth/*.cpp)
+    add_library(lumen_ledwalldepth STATIC ${SRC_ledwalldepth})
+  endif()
+  if(NOT TARGET test_ledwalldepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/ledwalldepth/main.cpp)
+    add_executable(test_ledwalldepth tests/ledwalldepth/main.cpp)
+    target_link_libraries(test_ledwalldepth PRIVATE lumen_ledwalldepth)
+    add_test(NAME ledwalldepth COMMAND test_ledwalldepth)
+  endif()
+  if(NOT TARGET lumen_cmddata)
+    file(GLOB SRC_cmddata src/cmddata/*.cpp)
+    add_library(lumen_cmddata STATIC ${SRC_cmddata})
+  endif()
+  if(NOT TARGET test_cmddata AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmddata/main.cpp)
+    add_executable(test_cmddata tests/cmddata/main.cpp)
+    target_link_libraries(test_cmddata PRIVATE lumen_cmddata)
+    add_test(NAME cmddata COMMAND test_cmddata)
+  endif()
+  if(NOT TARGET lumen_colordepth)
+    file(GLOB SRC_colordepth src/colordepth/*.cpp)
+    add_library(lumen_colordepth STATIC ${SRC_colordepth})
+  endif()
+  if(NOT TARGET test_colordepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/colordepth/main.cpp)
+    add_executable(test_colordepth tests/colordepth/main.cpp)
+    target_link_libraries(test_colordepth PRIVATE lumen_colordepth)
+    add_test(NAME colordepth COMMAND test_colordepth)
+  endif()
+  if(NOT TARGET lumen_videodata)
+    file(GLOB SRC_videodata src/videodata/*.cpp)
+    add_library(lumen_videodata STATIC ${SRC_videodata})
+  endif()
+  if(NOT TARGET test_videodata AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/videodata/main.cpp)
+    add_executable(test_videodata tests/videodata/main.cpp)
+    target_link_libraries(test_videodata PRIVATE lumen_videodata)
+    add_test(NAME videodata COMMAND test_videodata)
+  endif()
+  if(NOT TARGET lumen_gobodepth)
+    file(GLOB SRC_gobodepth src/gobodepth/*.cpp)
+    add_library(lumen_gobodepth STATIC ${SRC_gobodepth})
+    target_link_libraries(lumen_gobodepth PUBLIC lumen_gobo)
+  endif()
+  if(NOT TARGET test_gobodepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/gobodepth/main.cpp)
+    add_executable(test_gobodepth tests/gobodepth/main.cpp)
+    target_link_libraries(test_gobodepth PRIVATE lumen_gobodepth)
+    add_test(NAME gobodepth COMMAND test_gobodepth)
+  endif()
+  if(NOT TARGET lumen_hal4)
+    file(GLOB SRC_hal4 src/hal4/*.cpp)
+    add_library(lumen_hal4 STATIC ${SRC_hal4})
+    target_link_libraries(lumen_hal4 PUBLIC lumen_hal lumen_hal2)
+  endif()
+  if(NOT TARGET lumen_faildepth)
+    file(GLOB SRC_faildepth src/faildepth/*.cpp)
+    add_library(lumen_faildepth STATIC ${SRC_faildepth})
+    target_link_libraries(lumen_faildepth PUBLIC lumen_hal4)
+  endif()
+  if(NOT TARGET test_faildepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/faildepth/main.cpp)
+    add_executable(test_faildepth tests/faildepth/main.cpp)
+    target_link_libraries(test_faildepth PRIVATE lumen_faildepth)
+    add_test(NAME faildepth COMMAND test_faildepth)
+  endif()
+  if(NOT TARGET lumen_multiop)
+    file(GLOB SRC_multiop src/multiop/*.cpp)
+    add_library(lumen_multiop STATIC ${SRC_multiop})
+  endif()
+  if(NOT TARGET lumen_sessdepth)
+    file(GLOB SRC_sessdepth src/sessdepth/*.cpp)
+    add_library(lumen_sessdepth STATIC ${SRC_sessdepth})
+    target_link_libraries(lumen_sessdepth PUBLIC lumen_multiop)
+  endif()
+  if(NOT TARGET test_sessdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/sessdepth/main.cpp)
+    add_executable(test_sessdepth tests/sessdepth/main.cpp)
+    target_link_libraries(test_sessdepth PRIVATE lumen_sessdepth)
+    add_test(NAME sessdepth COMMAND test_sessdepth)
+  endif()
+  if(NOT TARGET lumen_autoe2e)
+    file(GLOB SRC_autoe2e src/autoe2e/*.cpp)
+    add_library(lumen_autoe2e STATIC ${SRC_autoe2e})
+  endif()
+  if(NOT TARGET lumen_autodepth)
+    file(GLOB SRC_autodepth src/autodepth/*.cpp)
+    add_library(lumen_autodepth STATIC ${SRC_autodepth})
+    target_link_libraries(lumen_autodepth PUBLIC lumen_autoe2e)
+  endif()
+  if(NOT TARGET test_autodepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/autodepth/main.cpp)
+    add_executable(test_autodepth tests/autodepth/main.cpp)
+    target_link_libraries(test_autodepth PRIVATE lumen_autodepth)
+    add_test(NAME autodepth COMMAND test_autodepth)
+  endif()
+  if(NOT TARGET lumen_convui)
+    file(GLOB SRC_convui src/convui/*.cpp)
+    add_library(lumen_convui STATIC ${SRC_convui})
+  endif()
+  if(NOT TARGET lumen_binddepth)
+    file(GLOB SRC_binddepth src/binddepth/*.cpp)
+    add_library(lumen_binddepth STATIC ${SRC_binddepth})
+    target_link_libraries(lumen_binddepth PUBLIC lumen_convui)
+  endif()
+  if(NOT TARGET test_binddepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/binddepth/main.cpp)
+    add_executable(test_binddepth tests/binddepth/main.cpp)
+    target_link_libraries(test_binddepth PRIVATE lumen_binddepth)
+    add_test(NAME binddepth COMMAND test_binddepth)
+  endif()
+  if(NOT TARGET lumen_automodepth)
+    file(GLOB SRC_automodepth src/automodepth/*.cpp)
+    add_library(lumen_automodepth STATIC ${SRC_automodepth})
+    target_link_libraries(lumen_automodepth PUBLIC lumen_director3)
+  endif()
+  if(NOT TARGET test_automodepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/automodepth/main.cpp)
+    add_executable(test_automodepth tests/automodepth/main.cpp)
+    target_link_libraries(test_automodepth PRIVATE lumen_automodepth)
+    add_test(NAME automodepth COMMAND test_automodepth)
+  endif()
+  if(NOT TARGET lumen_nldepth)
+    file(GLOB SRC_nldepth src/nldepth/*.cpp)
+    add_library(lumen_nldepth STATIC ${SRC_nldepth})
+    target_link_libraries(lumen_nldepth PUBLIC lumen_copilot)
+  endif()
+  if(NOT TARGET test_nldepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/nldepth/main.cpp)
+    add_executable(test_nldepth tests/nldepth/main.cpp)
+    target_link_libraries(test_nldepth PRIVATE lumen_nldepth)
+    add_test(NAME nldepth COMMAND test_nldepth)
+  endif()
+  if(NOT TARGET lumen_tempdepth)
+    file(GLOB SRC_tempdepth src/tempdepth/*.cpp)
+    add_library(lumen_tempdepth STATIC ${SRC_tempdepth})
+  endif()
+  if(NOT TARGET test_tempdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/tempdepth/main.cpp)
+    add_executable(test_tempdepth tests/tempdepth/main.cpp)
+    target_link_libraries(test_tempdepth PRIVATE lumen_tempdepth)
+    add_test(NAME tempdepth COMMAND test_tempdepth)
+  endif()
+  if(NOT TARGET lumen_camdepth)
+    file(GLOB SRC_camdepth src/camdepth/*.cpp)
+    add_library(lumen_camdepth STATIC ${SRC_camdepth})
+    target_link_libraries(lumen_camdepth PUBLIC lumen_viz2 lumen_render2)
+  endif()
+  if(NOT TARGET test_camdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/camdepth/main.cpp)
+    add_executable(test_camdepth tests/camdepth/main.cpp)
+    target_link_libraries(test_camdepth PRIVATE lumen_camdepth)
+    add_test(NAME camdepth COMMAND test_camdepth)
+  endif()
+  if(NOT TARGET lumen_beams)
+    file(GLOB SRC_beams src/beams/*.cpp)
+    add_library(lumen_beams STATIC ${SRC_beams})
+  endif()
+  if(NOT TARGET lumen_beamdepth)
+    file(GLOB SRC_beamdepth src/beamdepth/*.cpp)
+    add_library(lumen_beamdepth STATIC ${SRC_beamdepth})
+    target_link_libraries(lumen_beamdepth PUBLIC lumen_beams)
+  endif()
+  if(NOT TARGET test_beamdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/beamdepth/main.cpp)
+    add_executable(test_beamdepth tests/beamdepth/main.cpp)
+    target_link_libraries(test_beamdepth PRIVATE lumen_beamdepth)
+    add_test(NAME beamdepth COMMAND test_beamdepth)
+  endif()
+  if(NOT TARGET lumen_archdepth)
+    file(GLOB SRC_archdepth src/archdepth/*.cpp)
+    add_library(lumen_archdepth STATIC ${SRC_archdepth})
+    target_link_libraries(lumen_archdepth PUBLIC lumen_director2 lumen_director3)
+  endif()
+  if(NOT TARGET test_archdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/archdepth/main.cpp)
+    add_executable(test_archdepth tests/archdepth/main.cpp)
+    target_link_libraries(test_archdepth PRIVATE lumen_archdepth)
+    add_test(NAME archdepth COMMAND test_archdepth)
+  endif()
+  if(NOT TARGET lumen_teach2)
+    file(GLOB SRC_teach2 src/teach2/*.cpp)
+    add_library(lumen_teach2 STATIC ${SRC_teach2})
+    target_link_libraries(lumen_teach2 PUBLIC lumen_teach)
+  endif()
+  if(NOT TARGET lumen_teachdepth)
+    file(GLOB SRC_teachdepth src/teachdepth/*.cpp)
+    add_library(lumen_teachdepth STATIC ${SRC_teachdepth})
+    target_link_libraries(lumen_teachdepth PUBLIC lumen_teach lumen_teach2)
+  endif()
+  if(NOT TARGET test_teachdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/teachdepth/main.cpp)
+    add_executable(test_teachdepth tests/teachdepth/main.cpp)
+    target_link_libraries(test_teachdepth PRIVATE lumen_teachdepth)
+    add_test(NAME teachdepth COMMAND test_teachdepth)
+  endif()
+  if(NOT TARGET lumen_traindepth)
+    file(GLOB SRC_traindepth src/traindepth/*.cpp)
+    add_library(lumen_traindepth STATIC ${SRC_traindepth})
+  endif()
+  if(NOT TARGET test_traindepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/traindepth/main.cpp)
+    add_executable(test_traindepth tests/traindepth/main.cpp)
+    target_link_libraries(test_traindepth PRIVATE lumen_traindepth)
+    add_test(NAME traindepth COMMAND test_traindepth)
+  endif()
+  if(NOT TARGET lumen_persist)
+    file(GLOB SRC_persist src/persist/*.cpp)
+    add_library(lumen_persist STATIC ${SRC_persist})
+  endif()
+  if(NOT TARGET lumen_gdtfdepth)
+    file(GLOB SRC_gdtfdepth src/gdtfdepth/*.cpp)
+    add_library(lumen_gdtfdepth STATIC ${SRC_gdtfdepth})
+    target_link_libraries(lumen_gdtfdepth PUBLIC lumen_persist)
+  endif()
+  if(NOT TARGET test_gdtfdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/gdtfdepth/main.cpp)
+    add_executable(test_gdtfdepth tests/gdtfdepth/main.cpp)
+    target_link_libraries(test_gdtfdepth PRIVATE lumen_gdtfdepth)
+    add_test(NAME gdtfdepth COMMAND test_gdtfdepth)
+  endif()
+  if(NOT TARGET lumen_mvrdepth)
+    file(GLOB SRC_mvrdepth src/mvrdepth/*.cpp)
+    add_library(lumen_mvrdepth STATIC ${SRC_mvrdepth})
+    target_link_libraries(lumen_mvrdepth PUBLIC lumen_persist)
+  endif()
+  if(NOT TARGET test_mvrdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/mvrdepth/main.cpp)
+    add_executable(test_mvrdepth tests/mvrdepth/main.cpp)
+    target_link_libraries(test_mvrdepth PRIVATE lumen_mvrdepth)
+    add_test(NAME mvrdepth COMMAND test_mvrdepth)
+  endif()
+  if(NOT TARGET lumen_bmpdepth)
+    file(GLOB SRC_bmpdepth src/bmpdepth/*.cpp)
+    add_library(lumen_bmpdepth STATIC ${SRC_bmpdepth})
+    target_link_libraries(lumen_bmpdepth PUBLIC lumen_fx3 lumen_fx5)
+  endif()
+  if(NOT TARGET test_bmpdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/bmpdepth/main.cpp)
+    add_executable(test_bmpdepth tests/bmpdepth/main.cpp)
+    target_link_libraries(test_bmpdepth PRIVATE lumen_bmpdepth)
+    add_test(NAME bmpdepth COMMAND test_bmpdepth)
+  endif()
+  if(NOT TARGET lumen_netred)
+    file(GLOB SRC_netred src/netred/*.cpp)
+    add_library(lumen_netred STATIC ${SRC_netred})
+  endif()
+  if(NOT TARGET lumen_netreddepth)
+    file(GLOB SRC_netreddepth src/netreddepth/*.cpp)
+    add_library(lumen_netreddepth STATIC ${SRC_netreddepth})
+    target_link_libraries(lumen_netreddepth PUBLIC lumen_netred)
+  endif()
+  if(NOT TARGET test_netreddepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/netreddepth/main.cpp)
+    add_executable(test_netreddepth tests/netreddepth/main.cpp)
+    target_link_libraries(test_netreddepth PRIVATE lumen_netreddepth)
+    add_test(NAME netreddepth COMMAND test_netreddepth)
+  endif()
+  if(NOT TARGET lumen_warp)
+    file(GLOB SRC_warp src/warp/*.cpp)
+    add_library(lumen_warp STATIC ${SRC_warp})
+  endif()
+  if(NOT TARGET lumen_warpdepth)
+    file(GLOB SRC_warpdepth src/warpdepth/*.cpp)
+    add_library(lumen_warpdepth STATIC ${SRC_warpdepth})
+    target_link_libraries(lumen_warpdepth PUBLIC lumen_warp)
+  endif()
+  if(NOT TARGET test_warpdepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/warpdepth/main.cpp)
+    add_executable(test_warpdepth tests/warpdepth/main.cpp)
+    target_link_libraries(test_warpdepth PRIVATE lumen_warpdepth)
+    add_test(NAME warpdepth COMMAND test_warpdepth)
+  endif()
+  if(NOT TARGET lumen_modeldepth)
+    file(GLOB SRC_modeldepth src/modeldepth/*.cpp)
+    add_library(lumen_modeldepth STATIC ${SRC_modeldepth})
+    target_link_libraries(lumen_modeldepth PUBLIC lumen_fixmodel)
+  endif()
+  if(NOT TARGET test_modeldepth AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/modeldepth/main.cpp)
+    add_executable(test_modeldepth tests/modeldepth/main.cpp)
+    target_link_libraries(test_modeldepth PRIVATE lumen_modeldepth)
+    add_test(NAME modeldepth COMMAND test_modeldepth)
+  endif()
 endif()
 foreach(t IN ITEMS ai fixtures catalog i18n engine teach)
   if(TEST ${t})

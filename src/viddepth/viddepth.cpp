@@ -1,0 +1,662 @@
+#include "lumen/viddepth/viddepth.hpp"
+#include "lumen/videng/videng.hpp"
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <set>
+#include <sstream>
+#include <unordered_map>
+namespace lumen::viddepth {
+namespace {
+namespace ve = lumen::videng;
+std::string lower(std::string_view s){std::string o;for(char c:s)o+=(char)std::tolower((unsigned char)c);return o;}
+bool has(std::string_view h,std::string_view n){return lower(h).find(lower(n))!=std::string::npos;}
+std::string esc(std::string_view s){std::string o;for(char c:s){if(c=='\\')o+="\\\\";else if(c=='|')o+="\\p";else if(c=='\n')o+="\\n";else if(c==',')o+="\\c";else o+=c;}return o;}
+std::string unesc(std::string_view s){std::string o;for(size_t i=0;i<s.size();i++){if(s[i]=='\\'&&i+1<s.size()){char n=s[++i];o+=(n=='p'?'|':n=='n'?'\n':n=='c'?',':'\\');}else o+=s[i];}return o;}
+std::vector<std::string> split_raw(std::string_view s,char d){std::vector<std::string>o;size_t a=0;while(true){size_t p=s.find(d,a);o.emplace_back(s.substr(a,p==std::string_view::npos?p:p-a));if(p==std::string_view::npos)break;a=p+1;}return o;}
+void json_esc_into(std::string& o,std::string_view s){for(char c:s){if(c=='"')o+="\\\"";else if(c=='\\')o+="\\\\";else if(c=='\n')o+="\\n";else if((unsigned char)c<0x20)o+=' ';else o+=c;}}
+int clampi(int v,int lo,int hi){return std::max(lo,std::min(hi,v));}
+bool in_list(std::string_view v,std::initializer_list<const char*> l){for(auto x:l)if(v==x)return true;return false;}
+std::string slug(std::string_view s){std::string o;for(char c:lower(s)){if(std::isalnum((unsigned char)c))o+=c;else if(!o.empty()&&o.back()!='-')o+='-';}while(!o.empty()&&o.back()=='-')o.pop_back();if(o.size()>40)o=o.substr(0,40);return o.empty()?"vid":o;}
+bool num_near(const std::string& t,const std::vector<std::string>& marks,double& out){
+ for(auto&m:marks){size_t p=t.find(m);if(p==std::string::npos)continue;
+  size_t e=p;while(e>0&&(t[e-1]==' '))e--;size_t b=e;
+  while(b>0&&(std::isdigit((unsigned char)t[b-1])||t[b-1]=='.'||t[b-1]==','))b--;
+  if(b<e&&e-b<=8){std::string n=t.substr(b,e-b);std::replace(n.begin(),n.end(),',','.');try{out=std::stod(n);return true;}catch(...){}}
+  for(size_t i=p+m.size();i<std::min(t.size(),p+m.size()+6);i++){
+   if(std::isdigit((unsigned char)t[i])){out=std::stod(t.substr(i));return true;}
+   if(t[i]!=' '&&t[i]!=':'&&t[i]!='=')break;}}
+ return false;}
+
+unsigned long long profile_hash(const Profile& x){
+ unsigned long long h=1469598103934665603ULL;
+ auto mix=[&](const std::string& t){for(unsigned char c:t){h^=c;h*=1099511628211ULL;}h^=0xff;h*=1099511628211ULL;};
+ mix(x.purpose);mix(x.source);mix(x.pipeline);mix(x.description);
+ int v[]={x.layers,x.quality_pct,x.key_softness_pct,x.buffer_frames,
+  x.confidence_floor_pct,x.outputs,x.probe_frames,x.frame_budget_ms,
+  x.node_budget,x.blend_pct,x.retries,x.cache_frames,
+  x.confidence_pct,x.drop_cap_pct,x.cache_ttl_s,x.scale_pct,
+  x.min_headroom_pct,x.drop_cap,x.vsync,x.confirm_required,
+  x.allow_stub,x.output_enabled};
+ for(int n:v){h^=(unsigned int)n;h*=1099511628211ULL;}
+ return h;}
+} // namespace
+bool validate(const Profile& x,std::string* err){
+ auto bad=[&](const char* m){if(err)*err=m;return false;};
+ if(x.id.empty()||x.name.empty())return bad("id/nome vuoti");
+ if(x.id.find_first_of(" |,\n")!=std::string::npos)return bad("id non valido");
+ if(!in_list(x.purpose,{"concert","theatre","club","broadcast","corporate","worship","festival","custom"}))return bad("purpose non valido");
+ if(!in_list(x.source,{"pattern","color","clip-stub","capture-stub","mixed"}))return bad("source non valida (pattern|color|clip-stub|capture-stub|mixed)");
+ if(!in_list(x.pipeline,{"layers","keying","transform","mixed"}))return bad("pipeline non valida");
+ if(x.layers<1||x.layers>16)return bad("layers 1..16");
+ if(x.quality_pct<30||x.quality_pct>95)return bad("quality 30..95");
+ if(x.key_softness_pct<5||x.key_softness_pct>60)return bad("key softness 5..60");
+ if(x.buffer_frames<1||x.buffer_frames>32)return bad("buffer frames 1..32");
+ if(x.confidence_floor_pct<0||x.confidence_floor_pct>100)return bad("confidence floor 0..100");
+ if(x.outputs<0||x.outputs>8)return bad("outputs 0..8");
+ if(x.probe_frames<1||x.probe_frames>32)return bad("probe frames 1..32");
+ if(x.frame_budget_ms<10||x.frame_budget_ms>2000)return bad("frame budget 10..2000ms");
+ if(x.node_budget<0||x.node_budget>64)return bad("node budget 0..64");
+ if(x.blend_pct<0||x.blend_pct>100)return bad("blend 0..100");
+ if(x.retries<0||x.retries>3)return bad("retries 0..3");
+ if(x.cache_frames<0||x.cache_frames>128)return bad("cache frames 0..128");
+ if(x.confidence_pct<0||x.confidence_pct>100)return bad("confidenza 0..100");
+ if(x.drop_cap_pct<0||x.drop_cap_pct>100)return bad("drop cap pct 0..100");
+ if(x.cache_ttl_s<0||x.cache_ttl_s>86400)return bad("cache TTL 0..86400s");
+ if(x.scale_pct<0||x.scale_pct>100)return bad("scale 0..100");
+ if(x.min_headroom_pct<0||x.min_headroom_pct>100)return bad("min headroom 0..100");
+ if(x.drop_cap<0||x.drop_cap>16)return bad("drop cap 0..16");
+ if((x.vsync!=0&&x.vsync!=1)||(x.confirm_required!=0&&x.confirm_required!=1)||
+    (x.allow_stub!=0&&x.allow_stub!=1))return bad("flag pipeline 0/1");
+ if(x.output_enabled!=0)return bad("output deve restare OFF (TX OFF)");
+ if((x.source=="clip-stub"||x.source=="capture-stub")&&!x.allow_stub)
+  return bad("sorgente stub non consentita (allow_stub=0): nessun decoder/capture reale");
+ return true;
+}
+VideoMetrics video_metrics_uncached(const Profile& x){
+ VideoMetrics m;
+ // Build a real videng graph from the profile and render probe frames.
+ ve::Engine e; std::string err; int nid=0;
+ auto node=[&](const char* name,ve::NodeType ty,std::vector<int> in,
+               std::map<std::string,double> pr){
+   int id=++nid; e.addNode(ve::Node{id,name,ty,in,pr,true},err); return id; };
+ double soft=x.key_softness_pct/100.0;
+ int src=0;
+ if(x.source=="color")
+  src=node("Color",ve::NodeType::SourceColor,{},{ {"r",0.39},{"g",0.40},{"b",0.95},{"a",1} });
+ else if(x.source=="clip-stub"){
+  src=node("Clip stub (no decoder)",ve::NodeType::SourceClipStub,{},{ {"speed",1} }); m.stub_nodes++;}
+ else if(x.source=="capture-stub"){
+  src=node("Capture stub (unavailable)",ve::NodeType::SourceCaptureStub,{},{}); m.stub_nodes++;}
+ else if(x.source=="mixed"){
+  int a=node("Pattern",ve::NodeType::SourcePattern,{},{ {"pattern",0},{"speed",1} });
+  int b=node("Color",ve::NodeType::SourceColor,{},{ {"r",0.1},{"g",0.2},{"b",0.6},{"a",1} });
+  src=node("Mix",ve::NodeType::Mix,{a,b},{ {"amount",x.blend_pct/100.0},{"mode",3} });}
+ else
+  src=node("Pattern",ve::NodeType::SourcePattern,{},{ {"pattern",3},{"speed",0.7} });
+ int root=src;
+ if(x.pipeline=="keying"||x.pipeline=="mixed"){
+  root=node("Chroma key",ve::NodeType::ChromaKey,{root},
+    { {"kr",0.05},{"kg",0.85},{"kb",0.10},{"threshold",0.12},{"softness",soft} });
+  root=node("Luma key",ve::NodeType::LumaKey,{root},
+    { {"threshold",0.35},{"softness",soft},{"invert",0} });}
+ if(x.pipeline=="transform"||x.pipeline=="mixed"){
+  root=node("Scale/crop",ve::NodeType::ScaleCrop,{root},
+    { {"zoom",0.5+x.scale_pct/100.0},{"offsetX",0},{"offsetY",0} });
+  root=node("Transform",ve::NodeType::Transform,{root},
+    { {"tx",0},{"ty",0},{"scale",1},{"rotation",0} });}
+ root=node("Blur",ve::NodeType::Blur,{root},{ {"amount",0.35} });
+ root=node("Color grade",ve::NodeType::ColorAdjust,{root},
+   { {"brightness",0.02},{"contrast",1.08},{"saturation",1.15},{"gamma",1} });
+ root=node("Sharpen",ve::NodeType::Sharpen,{root},{ {"amount",0.5} });
+ int nl=clampi(x.layers,1,16);
+ for(int i=0;i<nl;i++){
+  double op=i==nl-1?x.blend_pct/100.0:1.0;
+  ve::BlendMode bm=i%3==0?ve::BlendMode::Normal:i%3==1?ve::BlendMode::Screen:ve::BlendMode::Add;
+  e.addLayer({"Layer "+std::to_string(i+1),root,op,bm,true},err);}
+ double fps=x.frame_budget_ms>0?1000.0/x.frame_budget_ms:60;
+ if(fps>240)fps=240; if(fps<1)fps=1;
+ for(int i=0;i<clampi(x.outputs,0,8);i++)
+  e.addOutput({"Virtual "+std::to_string(i+1),
+    std::max(16,1920*x.scale_pct/100),std::max(16,1080*x.scale_pct/100),fps,true},err);
+ std::string verr=e.validate();
+ int frames=clampi(x.probe_frames,1,32);
+ unsigned long long last=0; long covered=0,total=0;
+ for(int f=0;f<frames;f++){
+  ve::Raster r=e.renderFrame(f); last=ve::rasterChecksum(r);
+  for(auto&px:r.px){total++; if(px.a>0.05&&(px.r+px.g+px.b)>0.12)covered++;}
+  // pacing model: declared cost = nodes * 0.4ms at 64x36 raster scale,
+  // charged through real videng presentFrame drop accounting.
+  e.presentFrame((double)e.nodes().size()*0.4*(x.vsync?1.0:1.3));}
+ m.frames_run=frames;
+ m.nodes=(int)e.nodes().size();
+ m.layers_rendered=(int)e.layers().size();
+ m.coverage_pct=total?clampi((int)std::lround(100.0*covered/total),0,100):0;
+ m.eff_coverage_pct=m.coverage_pct;
+ m.dropped=(int)e.pacing().dropped;
+ m.late_frames=(int)e.pacing().late;
+ m.within_budget=verr.empty()&&m.dropped<=x.drop_cap&&x.outputs>0;
+ m.eff_quality_pct=x.quality_pct; m.eff_outputs=x.outputs;
+ m.eff_key_softness_pct=x.key_softness_pct;
+ double budget=e.primaryBudgetMs();
+ double cost=(double)e.nodes().size()*0.4;
+ m.eff_headroom_pct=budget>0?clampi((int)std::lround(100.0*(budget-cost)/budget),-100,100):0;
+ char buf[32]; std::snprintf(buf,sizeof(buf),"%016llx",last); m.checksum=buf;
+ m.blend_mode=ve::blendName(ve::BlendMode::Screen);
+ m.source_kind=x.source;
+ std::vector<std::string> codes;
+ if(!verr.empty())codes.push_back("graph-invalid");
+ if(m.nodes>x.node_budget&&x.node_budget>0)codes.push_back("nodes-over-budget");
+ if(x.node_budget==0)codes.push_back("node-budget-zero");
+ if(m.dropped>x.drop_cap)codes.push_back("dropped-over-cap");
+ if(frames>0&&100*m.dropped/std::max(1,frames)>x.drop_cap_pct)codes.push_back("drop-pct-over-cap");
+ if(m.stub_nodes>0&&!x.allow_stub)codes.push_back("stub-not-allowed");
+ if(x.outputs==0)codes.push_back("no-virtual-output");
+ if(m.eff_headroom_pct<x.min_headroom_pct)codes.push_back("headroom-below-min");
+ if(m.coverage_pct<10)codes.push_back("coverage-low");
+ m.violation_count=(int)codes.size();
+ for(size_t i=0;i<codes.size();i++){if(i)m.violations+=",";m.violations+=codes[i];}
+ return m;
+}
+VideoMetrics video_metrics(const Profile& x){
+ // Pure deterministic function of the profile: memoize (diagnostics/
+ // state/report recompute metrics for every row on each call).
+ static std::unordered_map<unsigned long long,VideoMetrics> cache;
+ unsigned long long k=profile_hash(x);
+ auto it=cache.find(k);
+ if(it!=cache.end())return it->second;
+ VideoMetrics m=video_metrics_uncached(x);
+ if(cache.size()>20000)cache.clear();
+ cache.emplace(k,m);
+ return m;
+}
+Stats stats_uncached(const Profile& x){
+ Stats s;s.valid=validate(x);
+ auto m=video_metrics(x);
+ s.coverage_pct=m.coverage_pct;
+ s.nodes=m.nodes;
+ s.violations=m.violation_count;
+ s.headroom_pct=m.eff_headroom_pct;
+ s.safety_ok=s.valid&&x.output_enabled==0&&(m.stub_nodes==0||x.allow_stub==1);
+ int w=0;
+ if(x.buffer_frames>x.cache_frames&&x.cache_frames>0)w++;
+ if(x.confidence_pct<x.confidence_floor_pct)w++;
+ if(m.coverage_pct<10)w++;
+ if(m.eff_headroom_pct<x.min_headroom_pct)w++;
+ if(m.dropped>x.drop_cap)w++;
+ if(x.outputs==0)w++;
+ if(x.node_budget==0)w++;
+ if(x.cache_ttl_s==0)w++;
+ if(x.cache_frames==0)w++;
+ if(x.description.empty())w++;
+ if(!x.confirm_required)w++;
+ if(x.frame_budget_ms>100)w++;
+ s.warnings=w;
+ s.score=clampi((m.coverage_pct*4+x.confidence_pct*2+(100-w*12)*2+
+   (m.within_budget?100:0)+(s.safety_ok?100:0))/10,0,100);
+ s.grade=s.score>=85?"A":s.score>=70?"B":s.score>=55?"C":s.score>=40?"D":"F";
+ s.stageable=s.valid&&x.confidence_pct>=x.confidence_floor_pct&&
+   m.dropped<=x.drop_cap&&m.within_budget&&m.coverage_pct>=10&&
+   (m.stub_nodes==0||x.allow_stub==1);
+ s.state=!s.valid?"blocked":s.stageable&&w<=2?"ready":"review";
+ return s;
+}
+Stats stats(const Profile& x){
+ // Pure deterministic function of the profile: memoize (registry
+ // state/report/search recompute stats for every row on each call).
+ static std::unordered_map<unsigned long long,Stats> cache;
+ unsigned long long k=profile_hash(x);
+ k^=(!x.id.empty()&&x.id.find_first_of(" |,\n")==std::string::npos?0x9e3779b97f4a7c15ULL:0);
+ k^=(x.name.empty()?0:0xc2b2ae3d27d4eb4fULL);
+ auto it=cache.find(k);
+ if(it!=cache.end())return it->second;
+ Stats s=stats_uncached(x);
+ if(cache.size()>20000)cache.clear();
+ cache.emplace(k,s);
+ return s;
+}
+Profile generate(std::string_view description,std::string_view purpose){
+ Profile p;std::string t=lower(description);int signals=0;
+ p.description=std::string(description);
+ p.purpose=in_list(purpose,{"concert","theatre","club","broadcast","corporate","worship","festival","custom"})?std::string(purpose):"custom";
+ for(auto k:std::vector<std::pair<const char*,const char*>>{{"concerto","concert"},{"concert","concert"},{"teatro","theatre"},{"theatre","theatre"},{"theater","theatre"},
+   {"club","club"},{"discoteca","club"},{"tv","broadcast"},{"broadcast","broadcast"},{"azienda","corporate"},{"corporate","corporate"},
+   {"chiesa","worship"},{"worship","worship"},{"festival","festival"},{"matrimonio","corporate"},{"wedding","corporate"}})
+  if(has(t,k.first)){p.purpose=k.second;signals++;break;}
+ // source keywords; clip/capture stay labelled stubs, never real devices
+ if(has(t,"clip")||has(t,"video file")||has(t,"contenuto")){p.source="clip-stub";signals++;}
+ else if(has(t,"capture")||has(t,"cattura")||has(t,"camera")||has(t,"telecamera")){p.source="capture-stub";signals++;}
+ else if(has(t,"colore")||has(t,"solid color")||has(t,"tinta")){p.source="color";signals++;}
+ else if(has(t,"misto")||has(t,"mixed")||has(t,"mix")){p.source="mixed";signals++;}
+ else if(has(t,"pattern")||has(t,"generativo")||has(t,"generative")){p.source="pattern";signals++;}
+ if(has(t,"chroma")||has(t,"keying")||has(t,"green screen")||has(t,"luma")){p.pipeline="keying";signals++;}
+ else if(has(t,"transform")||has(t,"scala")||has(t,"scale")||has(t,"crop")||has(t,"warp")){p.pipeline="transform";signals++;}
+ else if(has(t,"layer")||has(t,"livelli")||has(t,"composit")){p.pipeline="layers";signals++;}
+ if(has(t,"accendi")||has(t,"trasmetti")||has(t,"output fisico")||
+    has(t,"physical output")||has(t,"dmx out")||has(t,"ndi out")||has(t,"spout out")){
+  p.pipeline="layers";p.note="output fisico non inferito: TX OFF, intent rifiutato";}
+ if(has(t,"senza stub")||has(t,"no stub")||has(t,"solo reale")){p.allow_stub=0;
+  if(p.source=="clip-stub"||p.source=="capture-stub")p.source="pattern";signals++;}
+ if(has(t,"chiedimi")||has(t,"ask me")||has(t,"conferma")||has(t,"confirm")){
+  p.confirm_required=1;signals++;}
+ if(has(t,"vsync")){p.vsync=1;signals++;}
+ if(has(t,"fluido")||has(t,"smooth")||has(t,"60 fps")||has(t,"60fps")){
+  p.frame_budget_ms=16;p.buffer_frames=6;signals++;}
+ if(has(t,"leggero")||has(t,"lightweight")||has(t,"rapido")||has(t,"quick")){
+  p.layers=2;p.outputs=1;p.probe_frames=3;signals++;}
+ if(has(t,"preciso")||has(t,"precise")||has(t,"qualita")||has(t,"quality")){
+  p.quality_pct=90;p.key_softness_pct=12;signals++;}
+ double v=0;
+ if(num_near(t,{"layer","livelli"},v)&&v>=1&&v<=16){p.layers=(int)v;signals++;}
+ if(num_near(t,{"output","uscite"},v)&&v>=0&&v<=8){p.outputs=(int)v;signals++;}
+ if(num_near(t,{"frame","fotogrammi"},v)&&v>=1&&v<=32){p.probe_frames=(int)v;signals++;}
+ p.confidence_pct=clampi(45+signals*8,5,97);
+ if(num_near(t,{"confidenza","confidence"},v))p.confidence_pct=clampi((int)std::lround(v),0,100);
+ p.id="vid-"+slug(p.purpose+"-"+p.source+"-"+p.pipeline);
+ p.name=p.purpose+" "+p.source+" "+p.pipeline+" pipeline";
+ p.tags={p.purpose,p.source,p.pipeline};
+ return p;
+}
+Registry::Registry(){
+ auto add=[&](Profile p){profiles_.push_back(std::move(p));};
+ add(generate("concerto rock pattern generativo layer composit fluido 60 fps, chiedimi prima","concert"));
+ profiles_.back().id="vid-concert-pattern";profiles_.back().name="Concert Pattern Layers";profiles_.back().favorite=true;
+ add(generate("DJ club clip video file chroma keying green screen","club"));
+ profiles_.back().id="vid-club-clip";profiles_.back().name="Club Clip Keying (stub)";
+ add(generate("spettacolo teatrale tinta colore layer preciso qualita","theatre"));
+ profiles_.back().id="vid-theatre-color";profiles_.back().name="Theatre Color Layers";profiles_.back().locked=true;
+ add(generate("broadcast studio capture telecamera transform scale crop preciso","broadcast"));
+ profiles_.back().id="vid-broadcast-capture";profiles_.back().name="Broadcast Capture Transform (stub)";
+ templates_.push_back(profiles_[0]);templates_.back().id="tpl-concert";templates_.back().name="Template Concert Pipeline";templates_.back().locked=false;
+ log("init 4 profili pipeline video generati da descrizione");
+}
+const Profile* Registry::find(std::string_view id)const{for(auto&p:profiles_)if(p.id==id)return&p;return nullptr;}
+Profile* Registry::find_mut(std::string_view id){for(auto&p:profiles_)if(p.id==id)return&p;return nullptr;}
+bool Registry::upsert(Profile x,std::string* err){
+ if(!validate(x,err))return false;
+ if(auto* e=find_mut(x.id)){if(e->locked&&!(x==*e)){if(err)*err="profilo bloccato";return false;}*e=std::move(x);}
+ else profiles_.push_back(std::move(x));
+ log("upsert");return true;
+}
+bool Registry::remove(std::string_view id,std::string* err){
+ auto* p=find_mut(id);if(!p){if(err)*err="non trovato";return false;}
+ if(p->locked){if(err)*err="profilo bloccato";return false;}
+ profiles_.erase(std::remove_if(profiles_.begin(),profiles_.end(),[&](auto&q){return q.id==id;}),profiles_.end());
+ log("remove "+std::string(id));return true;
+}
+bool Registry::duplicate(std::string_view id,std::string nid,std::string* err){
+ auto* p=find(id);if(!p){if(err)*err="non trovato";return false;}
+ if(find(nid)){if(err)*err="id gia esistente";return false;}
+ Profile c=*p;c.id=nid;c.name=p->name+" copy";c.locked=false;
+ if(!validate(c,err))return false;profiles_.push_back(std::move(c));log("duplicate");return true;
+}
+bool Registry::rename(std::string_view id,std::string name,std::string* err){
+ auto* p=find_mut(id);if(!p||name.empty()){if(err)*err="rename non valido";return false;}
+ if(p->locked){if(err)*err="profilo bloccato";return false;}p->name=std::move(name);log("rename");return true;
+}
+bool Registry::move(std::string_view id,int delta,std::string* err){
+ int i=-1;for(int k=0;k<(int)profiles_.size();k++)if(profiles_[k].id==id)i=k;
+ if(i<0){if(err)*err="non trovato";return false;}
+ int j=clampi(i+delta,0,(int)profiles_.size()-1);
+ Profile p=profiles_[i];profiles_.erase(profiles_.begin()+i);profiles_.insert(profiles_.begin()+j,std::move(p));
+ log("move");return true;
+}
+bool Registry::set_locked(std::string_view id,bool v,std::string* err){auto*p=find_mut(id);if(!p){if(err)*err="non trovato";return false;}p->locked=v;log("lock");return true;}
+bool Registry::set_favorite(std::string_view id,bool v,std::string* err){auto*p=find_mut(id);if(!p){if(err)*err="non trovato";return false;}p->favorite=v;log("favorite");return true;}
+bool Registry::set_note(std::string_view id,std::string note,std::string* err){auto*p=find_mut(id);if(!p){if(err)*err="non trovato";return false;}if(p->locked){if(err)*err="profilo bloccato";return false;}p->note=std::move(note);log("note");return true;}
+BatchResult Registry::batch(const std::vector<std::string>& ids,std::string_view op,std::string_view arg,int num){
+ BatchResult r;std::set<std::string> seen;
+ for(auto&id:ids){if(!seen.insert(id).second)continue;
+  auto* p=find_mut(id);if(!p){r.missing++;continue;}
+  if(op=="favorite"||op=="unfavorite"){bool v=op=="favorite";if(p->favorite!=v){p->favorite=v;r.changed++;}continue;}
+  if(op=="lock"||op=="unlock"){bool v=op=="lock";if(p->locked!=v){p->locked=v;r.changed++;}continue;}
+  if(p->locked){r.skipped_locked++;continue;}
+  Profile c=*p;bool done=true;
+  if(op=="delete"){std::string e;if(remove(id,&e))r.changed++;continue;}
+  else if(op=="add-tag"){if(std::find(c.tags.begin(),c.tags.end(),arg)==c.tags.end()&&!arg.empty())c.tags.emplace_back(arg);else done=false;}
+  else if(op=="remove-tag"){auto it=std::find(c.tags.begin(),c.tags.end(),arg);if(it!=c.tags.end())c.tags.erase(it);else done=false;}
+  else if(op=="prefix-name"){if(!arg.empty())c.name=std::string(arg)+c.name;else done=false;}
+  else if(op=="layers")c.layers=clampi(c.layers+num,1,16);
+  else if(op=="quality")c.quality_pct=clampi(c.quality_pct+num,30,95);
+  else if(op=="key-softness")c.key_softness_pct=clampi(c.key_softness_pct+num,5,60);
+  else if(op=="buffer")c.buffer_frames=clampi(c.buffer_frames+num,1,32);
+  else if(op=="confidence-floor")c.confidence_floor_pct=clampi(c.confidence_floor_pct+num,0,100);
+  else if(op=="outputs")c.outputs=clampi(c.outputs+num,0,8);
+  else if(op=="probe-frames")c.probe_frames=clampi(c.probe_frames+num,1,32);
+  else if(op=="frame-budget")c.frame_budget_ms=clampi(c.frame_budget_ms+num,10,2000);
+  else if(op=="node-budget")c.node_budget=clampi(c.node_budget+num,0,64);
+  else if(op=="blend")c.blend_pct=clampi(c.blend_pct+num,0,100);
+  else if(op=="retries")c.retries=clampi(c.retries+num,0,3);
+  else if(op=="cache")c.cache_frames=clampi(c.cache_frames+num,0,128);
+  else if(op=="confidence")c.confidence_pct=clampi(c.confidence_pct+num,0,100);
+  else if(op=="drop-cap-pct")c.drop_cap_pct=clampi(c.drop_cap_pct+num,0,100);
+  else if(op=="cache-ttl")c.cache_ttl_s=clampi(c.cache_ttl_s+num,0,86400);
+  else if(op=="scale")c.scale_pct=clampi(c.scale_pct+num,0,100);
+  else if(op=="drop-cap")c.drop_cap=clampi(c.drop_cap+num,0,16);
+  else if(op=="min-headroom")c.min_headroom_pct=clampi(c.min_headroom_pct+num,0,100);
+  else if(op=="purpose")c.purpose=std::string(arg);
+  else if(op=="source")c.source=std::string(arg);
+  else if(op=="pipeline")c.pipeline=std::string(arg);
+  else if(op=="vsync")c.vsync=num?1:0;
+  else if(op=="confirm-required")c.confirm_required=num?1:0;
+  else if(op=="allow-stub")c.allow_stub=num?1:0;
+  else done=false;
+  if(done&&validate(c)&&!(c==*p)){*p=std::move(c);r.changed++;}
+ }
+ log("batch "+std::string(op));return r;
+}
+std::vector<Profile> Registry::search(std::string_view text,int sort_idx,bool desc,std::string_view tag,bool fav,bool locked)const{
+ std::vector<Profile> o;std::string t=lower(text);
+ for(auto&p:profiles_){
+  if(fav&&!p.favorite)continue;if(locked&&!p.locked)continue;
+  if(!tag.empty()&&std::find(p.tags.begin(),p.tags.end(),tag)==p.tags.end())continue;
+  if(!t.empty()&&lower(p.id+" "+p.name+" "+p.purpose+" "+p.source+" "+p.pipeline+" "+p.description+" "+p.note).find(t)==std::string::npos)continue;
+  o.push_back(p);}
+ if(sort_idx==0){if(desc)std::reverse(o.begin(),o.end());return o;}
+ // decorate-sort: key computed once per profile (score runs the probe)
+ std::vector<double> keys;keys.reserve(o.size());
+ for(auto&p:o)keys.push_back(sort_idx==1?p.layers:sort_idx==2?p.quality_pct:
+  sort_idx==3?p.probe_frames:sort_idx==4?p.confidence_pct:
+  sort_idx==5?p.retries:sort_idx==6?stats(p).score:0);
+ std::vector<size_t> idx(o.size());for(size_t i=0;i<o.size();i++)idx[i]=i;
+ std::stable_sort(idx.begin(),idx.end(),[&](size_t a,size_t b){
+  if(sort_idx==7)return desc?lower(o[a].name)>lower(o[b].name):lower(o[a].name)<lower(o[b].name);
+  return desc?keys[a]>keys[b]:keys[a]<keys[b];});
+ std::vector<Profile> sorted;sorted.reserve(o.size());
+ for(size_t i:idx)sorted.push_back(o[i]);
+ return sorted;
+}
+
+std::vector<std::string> Registry::diagnostics()const{
+ // Memoize on a registry fingerprint (state_json/ai_read call this
+ // on every render; metrics themselves are already memoized).
+ static std::unordered_map<unsigned long long,std::vector<std::string>> cache;
+ unsigned long long h=1469598103934665603ULL;
+ for(auto&p:profiles_){h^=profile_hash(p);h*=1099511628211ULL;
+  for(unsigned char c:p.name){h^=c;h*=1099511628211ULL;}
+  for(auto&t:p.tags)for(unsigned char c:t){h^=c;h*=1099511628211ULL;}}
+ auto it=cache.find(h);
+ if(it!=cache.end())return it->second;
+ auto o=diagnostics_uncached();
+ if(cache.size()>4096)cache.clear();
+ cache.emplace(h,o);
+ return o;
+}
+std::vector<std::string> Registry::diagnostics_uncached()const{
+ std::vector<std::string> o;
+ if(profiles_.empty())o.push_back("registry vuoto: nessun profilo pipeline video");
+ std::map<std::string,int> names,combos;
+ for(auto&p:profiles_){names[lower(p.name)]++;combos[p.purpose+"/"+p.source+"/"+p.pipeline]++;
+  auto m=video_metrics(p);
+  if(p.buffer_frames>p.cache_frames&&p.cache_frames>0)o.push_back(p.id+": buffer oltre cache frames");
+  if(p.confidence_pct<p.confidence_floor_pct)o.push_back(p.id+": confidenza sotto il floor");
+  if(m.coverage_pct<10)o.push_back(p.id+": coverage raster bassa (stage rifiutato)");
+  if(m.eff_headroom_pct<p.min_headroom_pct)o.push_back(p.id+": headroom pacing sotto il minimo");
+  if(m.dropped>p.drop_cap)o.push_back(p.id+": frame droppati probe oltre cap");
+  if(p.outputs==0)o.push_back(p.id+": nessuna superficie virtuale");
+  if(p.node_budget==0&&m.nodes>0)o.push_back(p.id+": node budget zero con nodi nel grafo");
+  if(m.stub_nodes>0)o.push_back(p.id+": sorgente stub etichettata (nessun decoder/capture reale)");
+  if(p.cache_ttl_s==0)o.push_back(p.id+": cache TTL zero (cache effimera)");
+  if(p.cache_frames==0)o.push_back(p.id+": cache frames zero");
+  if(p.description.empty())o.push_back(p.id+": descrizione sorgente assente");
+  if(!p.confirm_required)o.push_back(p.id+": confirm non richiesto");
+  if(p.frame_budget_ms>100)o.push_back(p.id+": frame budget oltre 500ms");
+  if(p.tags.empty())o.push_back(p.id+": senza tag");}
+ for(auto&[n,c]:names)if(c>1)o.push_back("nome duplicato: "+n);
+ for(auto&[n,c]:combos)if(c>1)o.push_back("combo purpose/source/pipeline duplicata: "+n);
+ return o;
+}
+std::string Registry::report(int fmt)const{
+ std::ostringstream o;
+ if(fmt==1){o<<"id,name,purpose,source,pipeline,layers,quality,key_softness,buffer,confidence_floor,outputs,probe_frames,frame_budget_ms,node_budget,blend,retries,cache,confidence,coverage,nodes,violations,grade,state\n";
+  for(auto&p:profiles_){auto s=stats(p);o<<p.id<<",\""<<p.name<<"\","<<p.purpose<<","<<p.source<<","<<p.pipeline<<","<<p.layers<<","<<p.quality_pct<<","<<p.key_softness_pct<<","<<p.buffer_frames<<","<<p.confidence_floor_pct<<","<<p.outputs<<","<<p.probe_frames<<","<<p.frame_budget_ms<<","<<p.node_budget<<","<<p.blend_pct<<","<<p.retries<<","<<p.cache_frames<<","<<p.confidence_pct<<","<<s.coverage_pct<<","<<s.nodes<<","<<s.violations<<","<<s.grade<<","<<s.state<<"\n";}}
+ else if(fmt==2){o<<"# Video/media engine pipeline (S20.01, TX OFF, stub etichettati)\n\n| id | name | purpose | source | coverage | grade | state |\n|---|---|---|---|---|---|---|\n";
+  for(auto&p:profiles_){auto s=stats(p);o<<"| "<<p.id<<" | "<<p.name<<" | "<<p.purpose<<" | "<<p.source<<" | "<<s.coverage_pct<<"% | "<<s.grade<<" | "<<s.state<<" |\n";}}
+ else{o<<"Pipeline video: "<<profiles_.size()<<" profili, TX OFF\n";
+  for(auto&p:profiles_){auto s=stats(p);o<<p.id<<" "<<p.name<<" ["<<p.purpose<<"/"<<p.source<<"/"<<p.pipeline<<" ] layers "<<p.layers<<" quality "<<p.quality_pct<<"% probeFrames "<<p.probe_frames<<" coverage "<<s.coverage_pct<<"% grade "<<s.grade<<" "<<s.state<<"\n";}}
+ return o.str();
+}
+namespace {
+std::string profile_line(const Profile&p){
+ std::ostringstream o;o<<"P|"<<esc(p.id)<<"|"<<esc(p.name)<<"|"<<p.purpose<<"|"<<p.source<<"|"<<p.pipeline
+  <<"|"<<p.layers<<"|"<<p.quality_pct<<"|"<<p.key_softness_pct<<"|"<<p.buffer_frames<<"|"<<p.confidence_floor_pct
+  <<"|"<<p.outputs<<"|"<<p.probe_frames<<"|"<<p.frame_budget_ms<<"|"<<p.node_budget<<"|"<<p.blend_pct
+  <<"|"<<p.retries<<"|"<<p.cache_frames<<"|"<<p.confidence_pct<<"|"<<p.drop_cap_pct<<"|"<<p.cache_ttl_s
+  <<"|"<<p.scale_pct<<"|"<<p.min_headroom_pct<<"|"<<p.drop_cap<<"|"<<p.vsync
+  <<"|"<<p.confirm_required<<"|"<<p.allow_stub<<"|"<<p.output_enabled<<"|"<<esc(p.description)<<"|";
+ for(size_t i=0;i<p.tags.size();i++){if(i)o<<",";o<<esc(p.tags[i]);}
+ o<<"|"<<esc(p.note)<<"|"<<(p.locked?1:0)<<"|"<<(p.favorite?1:0);return o.str();}
+bool parse_line(const std::string& line,Profile&p,bool v1){
+ auto t=split_raw(line,'|');if(t.size()<(v1?12u:32u)||t[0]!="P")return false;
+ try{p.id=unesc(t[1]);p.name=unesc(t[2]);p.purpose=t[3];p.source=t[4];p.pipeline=t[5];
+  p.layers=std::stoi(t[6]);p.quality_pct=std::stoi(t[7]);p.key_softness_pct=std::stoi(t[8]);
+  p.buffer_frames=std::stoi(t[9]);p.confidence_floor_pct=std::stoi(t[10]);p.outputs=std::stoi(t[11]);
+  if(v1){p.probe_frames=6;p.frame_budget_ms=16;p.node_budget=24;p.blend_pct=55;
+   p.retries=1;p.cache_frames=32;p.confidence_pct=80;p.drop_cap_pct=10;p.cache_ttl_s=3600;
+   p.scale_pct=100;p.min_headroom_pct=10;p.drop_cap=4;p.vsync=1;
+   p.confirm_required=1;p.allow_stub=1;p.output_enabled=0;}
+  else{p.probe_frames=std::stoi(t[12]);p.frame_budget_ms=std::stoi(t[13]);
+   p.node_budget=std::stoi(t[14]);p.blend_pct=std::stoi(t[15]);
+   p.retries=std::stoi(t[16]);p.cache_frames=std::stoi(t[17]);
+   p.confidence_pct=std::stoi(t[18]);p.drop_cap_pct=std::stoi(t[19]);
+   p.cache_ttl_s=std::stoi(t[20]);p.scale_pct=std::stoi(t[21]);
+   p.min_headroom_pct=std::stoi(t[22]);p.drop_cap=std::stoi(t[23]);
+   p.vsync=std::stoi(t[24]);p.confirm_required=std::stoi(t[25]);
+   p.allow_stub=std::stoi(t[26]);p.output_enabled=std::stoi(t[27]);
+   p.description=unesc(t[28]);
+   p.tags=t[29].empty()?std::vector<std::string>{}:split_raw(t[29],',');
+   for(auto&x:p.tags)x=unesc(x);
+   p.note=unesc(t[30]);p.locked=t[31]=="1";if(t.size()>32)p.favorite=t[32]=="1";}
+  return validate(p);}catch(...){return false;}}
+} // namespace
+std::string Registry::encode()const{
+ std::ostringstream o;o<<"LUMEN-VIDDEPTH-2\ntxOff=1\nintentOnly=1\nmodelOnly=1\n";
+ for(auto&p:profiles_)o<<profile_line(p)<<"\n";
+ for(auto&p:templates_)o<<"T"<<profile_line(p).substr(1)<<"\n";
+ for(auto&[n,q]:saved_)o<<"S|"<<esc(n)<<"|"<<esc(q)<<"\n";
+ for(auto&x:teach_excluded_)o<<"X|"<<esc(x)<<"\n";
+ o<<"END\n";return o.str();
+}
+std::string Registry::snapshot()const{return encode();}
+bool Registry::decode(std::string_view data,std::string* err){
+ auto lines=split_raw(std::string(data),'\n');
+ if(lines.empty()||(lines[0]!="LUMEN-VIDDEPTH-2"&&lines[0]!="LUMEN-VIDDEPTH-1")){
+  if(err)*err="header codec non valido";return false;}
+ bool v1=lines[0]=="LUMEN-VIDDEPTH-1";
+ if(!v1){bool tx=false,intent=false;
+  for(auto&l:lines){if(l=="txOff=1")tx=true;if(l=="txOff=0"){if(err)*err="txOff=false rifiutato";return false;}
+   if(l=="intentOnly=1")intent=true;}
+  if(!tx||!intent){if(err)*err="safety header mancante";return false;}}
+ std::vector<Profile> np,nt;std::vector<std::pair<std::string,std::string>> ns;std::vector<std::string> nx;
+ for(size_t i=1;i<lines.size();i++){auto&l=lines[i];if(l.empty()||l=="END"||l.rfind("txOff=",0)==0||l.rfind("intentOnly=",0)==0||l.rfind("modelOnly=",0)==0)continue;
+  if(l.rfind("P|",0)==0){Profile p;if(!parse_line(l,p,v1)){if(err)*err="riga profilo corrotta";return false;}np.push_back(std::move(p));}
+  else if(l.rfind("T|",0)==0){Profile p;if(!parse_line("P"+l.substr(1),p,v1)){if(err)*err="riga template corrotta";return false;}nt.push_back(std::move(p));}
+  else if(l.rfind("S|",0)==0){auto t=split_raw(l,'|');if(t.size()<3){if(err)*err="saved search corrotta";return false;}ns.emplace_back(unesc(t[1]),unesc(t[2]));}
+  else if(l.rfind("X|",0)==0)nx.push_back(unesc(l.substr(2)));
+  else{if(err)*err="riga sconosciuta nel codec";return false;}}
+ profiles_=std::move(np);templates_=std::move(nt);saved_=std::move(ns);teach_excluded_=std::move(nx);
+ log("decode");return true;
+}
+bool Registry::import_policy(std::string_view data,int policy,std::string* err,BatchResult* counts){
+ Registry tmp;if(!tmp.decode(data,err))return false;
+ BatchResult r;
+ for(auto&p:tmp.profiles_){
+  auto* e=find_mut(p.id);
+  if(!e){profiles_.push_back(p);r.changed++;continue;}
+  if(policy==0){r.missing++;continue;}               // reject
+  if(policy==1){r.missing++;continue;}               // skip existing
+  if(policy==2){if(e->locked){r.skipped_locked++;continue;}*e=p;r.changed++;}  // replace unlocked
+  else if(policy==3){Profile c=p;c.id=p.id+"-imp";int k=2;while(find(c.id))c.id=p.id+"-imp"+std::to_string(k++);
+   c.locked=false;profiles_.push_back(std::move(c));r.changed++;}               // rename incoming
+  else{if(err)*err="policy non valida";return false;}}
+ if(counts)*counts=r;log("import policy "+std::to_string(policy));return true;
+}
+bool Registry::add_template_from(std::string_view pid,std::string tid,std::string name,std::string* err){
+ auto*p=find(pid);if(!p){if(err)*err="non trovato";return false;}
+ for(auto&t:templates_)if(t.id==tid){if(err)*err="template gia esistente";return false;}
+ Profile c=*p;c.id=tid;c.name=name.empty()?p->name:name;c.locked=false;
+ if(!validate(c,err))return false;templates_.push_back(std::move(c));log("tpl-add");return true;
+}
+bool Registry::rename_template(std::string_view tid,std::string name,std::string* err){
+ for(auto&t:templates_)if(t.id==tid){if(name.empty()){if(err)*err="nome vuoto";return false;}t.name=std::move(name);log("tpl-rename");return true;}
+ if(err)*err="template non trovato";return false;
+}
+bool Registry::remove_template(std::string_view tid,std::string* err){
+ size_t n=templates_.size();
+ templates_.erase(std::remove_if(templates_.begin(),templates_.end(),[&](auto&t){return t.id==tid;}),templates_.end());
+ if(templates_.size()==n){if(err)*err="template non trovato";return false;}log("tpl-remove");return true;
+}
+bool Registry::instantiate_template(std::string_view tid,std::string id,std::string name,std::string* err){
+ for(auto&t:templates_)if(t.id==tid){if(find(id)){if(err)*err="id gia esistente";return false;}
+  Profile c=t;c.id=id;c.name=name.empty()?t.name:name;c.locked=false;
+  if(!validate(c,err))return false;profiles_.push_back(std::move(c));log("tpl-inst");return true;}
+ if(err)*err="template non trovato";return false;
+}
+bool Registry::save_search(std::string name,std::string query,std::string* err){
+ if(name.empty()){if(err)*err="nome ricerca vuoto";return false;}
+ for(auto&[n,q]:saved_)if(n==name){q=query;log("saved-save");return true;}
+ saved_.emplace_back(std::move(name),std::move(query));log("saved-save");return true;
+}
+std::optional<std::string> Registry::saved_search(std::string_view name)const{
+ for(auto&[n,q]:saved_)if(n==name)return q;return std::nullopt;}
+bool Registry::delete_saved_search(std::string_view name){
+ size_t n=saved_.size();saved_.erase(std::remove_if(saved_.begin(),saved_.end(),[&](auto&s){return s.first==name;}),saved_.end());
+ return saved_.size()!=n;
+}
+std::vector<std::string> Registry::saved_search_names()const{
+ std::vector<std::string>o;for(auto&[n,q]:saved_)o.push_back(n);return o;}
+std::string Registry::ai_read()const{
+ std::ostringstream o;o<<"viddepth: "<<profiles_.size()<<" profili pipeline video (stub etichettati, nessun decoder/GPU), "<<templates_.size()
+  <<" template, diagnostica "<<diagnostics().size()<<", TX OFF, intent only\n";
+ for(auto&p:profiles_){auto s=stats(p);o<<p.id<<" "<<p.purpose<<"/"<<p.source<<" quality "<<p.quality_pct
+  <<"% outputs "<<p.outputs<<" coverage "<<s.coverage_pct<<"% grade "<<s.grade<<" "<<s.state<<"\n";}
+ return o.str();
+}
+std::optional<Proposal> Registry::propose(std::string_view purpose,std::string_view tags,bool fav_only,int energy,std::string* err)const{
+ std::string desc=std::string(purpose)+" "+std::string(tags);
+ if(energy>=75)desc+=" energia potente";
+ else if(energy>0&&energy<=30)desc+=" delicato calmo";
+ Profile g=generate(desc,purpose);
+ std::string base=g.id;int k=1;
+ auto excluded=[&](const Profile&p){std::string sig=p.purpose+"/"+p.source+"/"+p.pipeline;
+  return std::find(teach_excluded_.begin(),teach_excluded_.end(),sig)!=teach_excluded_.end();};
+ if(excluded(g)){ // variant edit: tighten deterministically, never loosen safety
+  g.pipeline=g.pipeline=="mixed"?"layers":"mixed";
+  g.quality_pct=clampi(g.quality_pct+10,30,95);
+  g.id="vid-"+slug(g.purpose+"-"+g.source+"-tight");base=g.id;}
+ while(find(g.id))g.id=base+"-"+std::to_string(++k);
+ if(fav_only){bool any=false;for(auto&p:profiles_)if(p.favorite)any=true;
+  if(!any){if(err)*err="nessun preferito come riferimento";return std::nullopt;}}
+ Proposal pr;pr.profile=g;pr.purpose=std::string(purpose);
+ pr.score=stats(g).score/100.0;
+ pr.rationale="generato da descrizione '"+desc+"': purpose "+g.purpose+", source "+g.source+
+  ", pipeline "+g.pipeline+", confidenza "+std::to_string(g.confidence_pct)+"%";
+ return pr;
+}
+std::string Registry::preview(const Proposal& p)const{
+ auto s=stats(p.profile);auto m=video_metrics(p.profile);std::ostringstream o;
+ o<<"Anteprima pipeline "<<p.profile.name<<" ["<<p.profile.purpose<<"/"<<p.profile.source<<"/"<<p.profile.pipeline
+  <<"] probeFrames "<<p.profile.probe_frames<<" layers "<<p.profile.layers
+  <<" coverage "<<m.coverage_pct<<"% nodes "<<m.nodes
+  <<" stubNodes "<<m.stub_nodes<<" dropped "<<m.dropped
+  <<" layers_rendered "<<m.layers_rendered<<" headroom "<<m.eff_headroom_pct
+  <<"% lateFrames "<<m.late_frames<<" blend "<<m.blend_mode
+  <<" checksum "<<m.checksum<<" source "<<m.source_kind
+  <<" violazioni "<<m.violation_count
+  <<" ("<<(m.violations.empty()?"nessuna":m.violations)<<")"
+  <<" grade "<<s.grade<<" "<<s.state<<" (registry only, TX OFF)";
+ return o.str();
+}
+bool Registry::apply_proposal(const Proposal& p,std::string* err){
+ Profile c=p.profile;c.output_enabled=0;
+ if(!validate(c,err))return false;
+ if(auto*e=find_mut(c.id)){if(e->locked){if(err)*err="profilo bloccato";return false;}*e=c;}
+ else profiles_.push_back(std::move(c));
+ log("ai-apply");return true;
+}
+bool Registry::teach(std::string_view verdict,const Proposal& p,std::string* err){
+ std::string sig=p.profile.purpose+"/"+p.profile.source+"/"+p.profile.pipeline;
+ if(verdict=="reject"){if(std::find(teach_excluded_.begin(),teach_excluded_.end(),sig)==teach_excluded_.end())
+   teach_excluded_.push_back(sig);log("teach reject");return true;}
+ if(verdict=="accept"){teach_excluded_.erase(std::remove(teach_excluded_.begin(),teach_excluded_.end(),sig),teach_excluded_.end());
+  log("teach accept");return true;}
+ if(verdict=="edit"){ // teach edit: tighten policy, record as excluded signature variant
+  if(std::find(teach_excluded_.begin(),teach_excluded_.end(),sig)==teach_excluded_.end())
+   teach_excluded_.push_back(sig);log("teach edit");return true;}
+ if(err)*err="verdict non valido (accept|reject|edit)";return false;
+}
+std::string Registry::explain(const Proposal& p)const{
+ return "Explain: "+p.rationale+"; score "+std::to_string(p.score)+
+  "; stub etichettati, vsync pacing, confirm richiesto, output OFF; apply scrive solo nel registry (annullabile via undo bridge).";
+}
+bool Registry::stage_intent(std::string_view id,std::string* err){
+ auto*p=find(id);if(!p){if(err)*err="non trovato";return false;}
+ auto s=stats(*p);auto m=video_metrics(*p);
+ if(p->confidence_pct<p->confidence_floor_pct){if(err)*err="stage rifiutato: confidenza sotto il floor";return false;}
+ if(m.dropped>p->drop_cap){if(err)*err="stage rifiutato: frame droppati oltre cap";return false;}
+ if(m.stub_nodes>0&&!p->allow_stub){if(err)*err="stage rifiutato: sorgente stub non consentita";return false;}
+ if(!m.within_budget){if(err)*err="stage rifiutato: probe fuori budget pacing/output";return false;}
+ if(m.coverage_pct<10){if(err)*err="stage rifiutato: coverage raster sotto 10%";return false;}
+ if(!s.valid){if(err)*err="stage rifiutato: profilo non valido";return false;}
+ staged_="intent:vid:"+p->id+":pipeline"+p->pipeline+":txOff";
+ log("stage intent "+std::string(id));return true;
+}
+bool Registry::request_output(bool on,std::string* err)const{
+ if(on){if(err)*err="output ON rifiutata da interlock TX OFF";return false;}return true;
+}
+std::string Registry::state_json(std::string_view text,int sort_idx,bool desc,std::string_view tag,bool fav,bool locked)const{
+ std::vector<Profile> owned;
+ std::vector<const Profile*> shown;
+ if(text.empty()&&tag.empty()&&!fav&&!locked&&sort_idx==0&&!desc){
+  shown.reserve(profiles_.size());
+  for(auto&p:profiles_)shown.push_back(&p);
+ }else{owned=search(text,sort_idx,desc,tag,fav,locked);
+  shown.reserve(owned.size());
+  for(auto&p:owned)shown.push_back(&p);}
+ std::string o;o.reserve(shown.size()*512+1024);
+ o+="{\"txOff\":true,\"intentOnly\":true,\"count\":";
+ o+=std::to_string(profiles_.size());
+ o+=",\"shown\":";o+=std::to_string(shown.size());o+=",\"profiles\":[";
+ char buf[1024];
+ for(size_t i=0;i<shown.size();i++){auto&p=*shown[i];auto s=stats(p);if(i)o+=',';
+  o+="{\"id\":\"";json_esc_into(o,p.id);o+="\",\"name\":\"";json_esc_into(o,p.name);
+  o+="\",\"purpose\":\"";o+=p.purpose;o+="\",\"source\":\"";o+=p.source;
+  o+="\",\"pipeline\":\"";o+=p.pipeline;o+="\",\"description\":\"";json_esc_into(o,p.description);
+  int n=std::snprintf(buf,sizeof(buf),
+   "\",\"layers\":%d,\"qualityPct\":%d,\"keySoftnessPct\":%d,\"bufferFrames\":%d,"
+   "\"confidenceFloorPct\":%d,\"outputs\":%d,\"probeFrames\":%d,\"frameBudgetMs\":%d,"
+   "\"nodeBudget\":%d,\"blendPct\":%d,\"retries\":%d,\"cacheFrames\":%d,"
+   "\"confidencePct\":%d,\"dropCapPct\":%d,\"cacheTtlS\":%d,\"scalePct\":%d,"
+   "\"minHeadroomPct\":%d,\"dropCap\":%d,\"vsync\":%d,\"confirmRequired\":%d,"
+   "\"allowStub\":%d,\"coveragePct\":%d,\"nodes\":%d,\"violations\":%d,",
+   p.layers,p.quality_pct,p.key_softness_pct,p.buffer_frames,
+   p.confidence_floor_pct,p.outputs,p.probe_frames,p.frame_budget_ms,
+   p.node_budget,p.blend_pct,p.retries,p.cache_frames,
+   p.confidence_pct,p.drop_cap_pct,p.cache_ttl_s,p.scale_pct,
+   p.min_headroom_pct,p.drop_cap,p.vsync,p.confirm_required,
+   p.allow_stub,s.coverage_pct,s.nodes,s.violations);
+  o.append(buf,(size_t)n);
+  o+="\"grade\":\"";o+=s.grade;o+="\",\"state\":\"";o+=s.state;
+  n=std::snprintf(buf,sizeof(buf),"\",\"score\":%d,\"warnings\":%d,\"locked\":%s,"
+   "\"favorite\":%s,\"note\":\"",s.score,s.warnings,
+   p.locked?"true":"false",p.favorite?"true":"false");
+  o.append(buf,(size_t)n);json_esc_into(o,p.note);o+="\",\"tags\":[";
+  for(size_t j=0;j<p.tags.size();j++){if(j)o+=',';o+='"';json_esc_into(o,p.tags[j]);o+='"';}
+  o+="]}";}
+ o+="],\"templates\":[";
+ for(size_t i=0;i<templates_.size();i++){if(i)o+=',';o+="{\"id\":\"";json_esc_into(o,templates_[i].id);o+="\",\"name\":\"";json_esc_into(o,templates_[i].name);o+="\"}";}
+ o+="],\"savedSearches\":[";
+ auto names=saved_search_names();
+ for(size_t i=0;i<names.size();i++){if(i)o+=',';o+='"';json_esc_into(o,names[i]);o+='"';}
+ o+="],\"diagnostics\":[";
+ auto diag=diagnostics();
+ for(size_t i=0;i<diag.size();i++){if(i)o+=',';o+='"';json_esc_into(o,diag[i]);o+='"';}
+ o+="],\"audit\":[";
+ size_t from=audit_.size()>12?audit_.size()-12:0;
+ for(size_t i=from;i<audit_.size();i++){if(i>from)o+=',';o+='"';json_esc_into(o,audit_[i]);o+='"';}
+ o+="],\"staged\":\"";json_esc_into(o,staged_);o+="\"}";
+ return o;
+}
+} // namespace lumen::viddepth

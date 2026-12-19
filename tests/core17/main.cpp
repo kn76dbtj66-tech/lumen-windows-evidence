@@ -3,6 +3,7 @@
 //   g++ -std=c++20 -Wall -Wextra -O2 -Iinclude src/core/json.cpp
 //       src/core17/*.cpp tests/core17/main.cpp -o build/tmp/core17_tests
 //   build/tmp/core17_tests
+#include <iterator>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
