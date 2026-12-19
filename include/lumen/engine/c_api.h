@@ -131,7 +131,8 @@ enum {
     LUMEN_CHANGE_TEACHDATA = 1048576,
     LUMEN_CHANGE_USERDATA = 2097152,
     LUMEN_CHANGE_TCDATA = 4194304,
-    LUMEN_CHANGE_BEATDATA = 8388608
+    LUMEN_CHANGE_BEATDATA = 8388608,
+    LUMEN_CHANGE_CMDDATA = 16777216
 };
 typedef struct {
     uint64_t patch, programmer, cue_list, playback;
@@ -152,6 +153,7 @@ typedef struct {
     uint64_t userdata;   /* appended */
     uint64_t tcdata;     /* appended */
     uint64_t beatdata;   /* appended */
+    uint64_t cmddata;    /* appended */
 } LumenVersions;
 typedef struct {
     int cue_number, cue_index, cue_count, next_cue_number;
@@ -1447,6 +1449,146 @@ int lumen_engine_beatdata_stale_count(LumenEngine* e);
 int lumen_engine_beatdata_live_count(LumenEngine* e);
 int lumen_engine_beatdata_state_json(LumenEngine* e, char* buf,
                                      int buf_len);
+/* Cmddata profile + inert command-library layer (declared
+ * layer, pri 40 / catalogOrder 40 ordering, never rendered;
+ * TX OFF). Engine-owned profile: S10.91 text library
+ * (commands/macros/presets/templates; locked/favorite/note/
+ * tags/registry order), AI Teach feedback (counters +
+ * rejected signatures) and saved searches, plus the applied
+ * live library, persisted in the show file (SHOWEXEC marker
+ * + hex full snapshot, cap 1 MiB decoded; old codec loads
+ * the empty default). capture/preview/apply copies identity
+ * rows (profile:default, command:name, macro:name,
+ * preset:name, template:name) from profile to the declared
+ * inert command-library layer, stale/locked-live guarded
+ * atomically; programmer/cue/playback/output untouched, no
+ * line is ever executed (expand/render are preview text
+ * only), credential-like text is refused, AI proposal apply
+ * is a validated profile-domain commit only and is never
+ * applied to the live library automatically,
+ * request_output(1) always refused. Import/export is the
+ * core LUMEN-CMD-PROFILE/2 catalog codec (library only,
+ * Teach/saved searches kept on import unless x-teach/
+ * x-search snapshot records replace them atomically;
+ * import_data replaces, policy 0 reject|1 skip|
+ * 2 replace-unlocked|3 rename-incoming merges atomically).
+ * Two undo domains cap 32: cmddata_undo/redo = profile
+ * (Teach/saved searches included), session_undo/redo =
+ * profile->live session (apply guarded, no-clobber).
+ * Search/proposal/batch/import/report/expansion/render
+ * results are transient. Refusals set last_error, state
+ * unchanged. kind_idx: 0 command, 1 macro, 2 preset,
+ * 3 template (search: -1 any). sort_idx: 0 name asc,
+ * 1 name desc, 2 kind+name, 3 registry, 4 favorite.
+ * lines_text: newline-separated script lines (preview
+ * text). teach mode: 0 accepted, 1 rejected, 2 edited.
+ * batch op: delete, add-tag, remove-tag, favorite, lock,
+ * prefix-note, append-line. report format: 0 text, 1 csv,
+ * 2 markdown. */
+int lumen_engine_cmddata_set_command(
+    LumenEngine* e, const char* name, const char* description);
+int lumen_engine_cmddata_remove_command(LumenEngine* e,
+                                        const char* name);
+int lumen_engine_cmddata_set_macro(
+    LumenEngine* e, const char* name, const char* description,
+    const char* lines_text);
+int lumen_engine_cmddata_remove_macro(LumenEngine* e,
+                                      const char* name);
+int lumen_engine_cmddata_set_preset(
+    LumenEngine* e, const char* name, const char* description,
+    const char* lines_text);
+int lumen_engine_cmddata_remove_preset(LumenEngine* e,
+                                       const char* name);
+int lumen_engine_cmddata_expand_preset(LumenEngine* e,
+                                       const char* name);
+int lumen_engine_cmddata_set_template(
+    LumenEngine* e, const char* name, const char* description,
+    const char* body);
+int lumen_engine_cmddata_remove_template(LumenEngine* e,
+                                         const char* name);
+int lumen_engine_cmddata_expand_script(LumenEngine* e,
+                                       const char* script);
+int lumen_engine_cmddata_render_template(
+    LumenEngine* e, const char* name, const char* values_csv);
+int lumen_engine_cmddata_set_locked(LumenEngine* e, int kind_idx,
+                                    const char* name, int value);
+int lumen_engine_cmddata_set_favorite(LumenEngine* e,
+                                      int kind_idx,
+                                      const char* name, int value);
+int lumen_engine_cmddata_set_note(LumenEngine* e, int kind_idx,
+                                  const char* name,
+                                  const char* note);
+int lumen_engine_cmddata_set_tags(LumenEngine* e, int kind_idx,
+                                  const char* name,
+                                  const char* tags_csv);
+int lumen_engine_cmddata_move_entry(LumenEngine* e, int kind_idx,
+                                    const char* name,
+                                    int new_index);
+int lumen_engine_cmddata_rename_entry(LumenEngine* e,
+                                      int kind_idx,
+                                      const char* name,
+                                      const char* new_name);
+int lumen_engine_cmddata_duplicate_entry(LumenEngine* e,
+                                         int kind_idx,
+                                         const char* name,
+                                         const char* new_name);
+int lumen_engine_cmddata_add_preset_from_macro(
+    LumenEngine* e, const char* name, const char* macro_name);
+int lumen_engine_cmddata_add_template_from_preset(
+    LumenEngine* e, const char* name, const char* preset_name);
+int lumen_engine_cmddata_batch(LumenEngine* e, const char* op,
+                               const char* ids_csv,
+                               const char* value_text,
+                               int value_int);
+int lumen_engine_cmddata_report(LumenEngine* e, int format_idx);
+int lumen_engine_cmddata_import_profile(LumenEngine* e,
+                                        const char* encoded);
+int lumen_engine_cmddata_import_data(LumenEngine* e,
+                                     const char* encoded);
+int lumen_engine_cmddata_import_policy(LumenEngine* e,
+                                       const char* encoded,
+                                       int policy_idx);
+int lumen_engine_cmddata_export_data(LumenEngine* e, char* buf,
+                                     int buf_len);
+int lumen_engine_cmddata_set_profile_name(LumenEngine* e,
+                                          const char* name);
+int lumen_engine_cmddata_request_output(LumenEngine* e,
+                                        int enabled);
+int lumen_engine_cmddata_search(
+    LumenEngine* e, const char* text, int kind_idx,
+    int sort_idx, const char* tags_any_csv, int favorites_only,
+    int locked_only);
+int lumen_engine_cmddata_save_search(LumenEngine* e,
+                                     const char* name);
+int lumen_engine_cmddata_apply_saved_search(LumenEngine* e,
+                                            const char* name);
+int lumen_engine_cmddata_delete_saved_search(LumenEngine* e,
+                                             const char* name);
+int lumen_engine_cmddata_propose(LumenEngine* e,
+                                 const char* purpose,
+                                 const char* tags_csv,
+                                 int favorite);
+int lumen_engine_cmddata_preview_proposal(LumenEngine* e,
+                                          const char* name);
+int lumen_engine_cmddata_apply_proposal(LumenEngine* e,
+                                        const char* name);
+int lumen_engine_cmddata_teach(LumenEngine* e, int mode);
+int lumen_engine_cmddata_capture(LumenEngine* e);
+int lumen_engine_cmddata_preview(LumenEngine* e);
+int lumen_engine_cmddata_clear_preview(LumenEngine* e);
+int lumen_engine_cmddata_apply(LumenEngine* e);
+int lumen_engine_cmddata_discard(LumenEngine* e);
+int lumen_engine_cmddata_session_undo(LumenEngine* e);
+int lumen_engine_cmddata_session_redo(LumenEngine* e);
+int lumen_engine_cmddata_undo(LumenEngine* e);
+int lumen_engine_cmddata_redo(LumenEngine* e);
+int lumen_engine_cmddata_captured(LumenEngine* e);
+int lumen_engine_cmddata_count(LumenEngine* e);
+int lumen_engine_cmddata_changed_count(LumenEngine* e);
+int lumen_engine_cmddata_stale_count(LumenEngine* e);
+int lumen_engine_cmddata_live_count(LumenEngine* e);
+int lumen_engine_cmddata_state_json(LumenEngine* e, char* buf,
+                                    int buf_len);
 /* Executor / playback levels. */
 int lumen_engine_set_cue_level(LumenEngine* engine, double value01);
 double lumen_engine_cue_level(LumenEngine* engine);

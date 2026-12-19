@@ -141,6 +141,24 @@
 //                            analysed, no playback/current-track
 //                            exists, and programmer/cue/output
 //                            are untouched (TX OFF).
+//   cmddata    (declared layer, inert) cmddata profile (see
+//                            CmddataState): command/macro/preset/
+//                            template text library owned by the
+//                            engine and persisted in SHOWEXEC; a
+//                            profile->live session previews/
+//                            applies identity rows (profile:default
+//                            singleton, command:name, macro:name,
+//                            preset:name, template:name) into the
+//                            declared command-library layer. That
+//                            layer is catalog data only at the
+//                            programmer priority slot (pri 40 /
+//                            catalogOrder 40 ordering declared,
+//                            stable kind:name order): it is never
+//                            rendered, no line is ever executed,
+//                            expanded/rendered text is preview
+//                            only, credential-like text is refused,
+//                            and programmer/cue/playback/output
+//                            are untouched (TX OFF).
 //   paldata    (no layer)    paldata profile (see PaldataState):
 //                            gradient palette registry/templates/
 //                            teach/saved searches owned by the
@@ -210,6 +228,7 @@
 #include "lumen/engine/executor_output.hpp"
 #include "lumen/attrdata/attrdata.hpp"
 #include "lumen/beatdata/beatdata.hpp"
+#include "lumen/cmddata/cmddata.hpp"
 #include "lumen/macrodata/macrodata.hpp"
 #include "lumen/paldata/paldata.hpp"
 #include "lumen/progdata/progdata.hpp"
@@ -413,6 +432,14 @@ struct EngineDiagnostics {
     std::size_t beatdataPresetCount = 0;
     std::size_t beatdataGridCount = 0;
     bool beatdataHasPreview = false, beatdataCanApply = false;
+    // Appended (cmddata profile + inert command-library layer).
+    bool cmddataCaptured = false;
+    std::size_t cmddataCount = 0, cmddataChangedCount = 0;
+    std::size_t cmddataStaleCount = 0, cmddataLockedCount = 0;
+    std::size_t cmddataCommandCount = 0, cmddataLiveCount = 0;
+    std::size_t cmddataMacroCount = 0, cmddataPresetCount = 0;
+    std::size_t cmddataTemplateCount = 0;
+    bool cmddataHasPreview = false, cmddataCanApply = false;
 };
 
 
@@ -430,6 +457,7 @@ enum class ChangeDomain : std::uint32_t {
     Clone = 1u << 15, Progdata = 1u << 16, Attrdata = 1u << 17,
     Paldata = 1u << 18, Macrodata = 1u << 19, Teachdata = 1u << 20,
     Userdata = 1u << 21, Tcdata = 1u << 22, Beatdata = 1u << 23,
+    Cmddata = 1u << 24,
 };
 struct LiveVersions {
     std::uint64_t patch = 0, programmer = 0, cueList = 0, playback = 0;
@@ -449,11 +477,12 @@ struct LiveVersions {
     std::uint64_t userdata = 0; // appended
     std::uint64_t tcdata = 0;   // appended
     std::uint64_t beatdata = 0; // appended
+    std::uint64_t cmddata = 0;  // appended
     [[nodiscard]] std::uint64_t any() const {
         return patch + programmer + cueList + playback + effects + master +
                director + frame + park + highlight + fxSnapshot + sneak +
                blind + alignFan + home + clone + progdata + attrdata + paldata +
-               macrodata + teachdata + userdata + tcdata + beatdata;
+               macrodata + teachdata + userdata + tcdata + beatdata + cmddata;
     }
 };
 // Executor/playback snapshot for UI binding (single active sequence;
@@ -1568,6 +1597,109 @@ struct BeatdataState {
     int reportFormat = 0;
 };
 
+// Engine-owned cmddata profile: the S10.91 text library
+// (commands/macros/presets/templates; locked/favorite/note/
+// tags/registry order), AI Teach feedback (counters + rejected
+// signatures) and saved searches. Persisted in SHOWEXEC as
+// marker + hex full snapshot (LUMEN-CMDDATA-UI/1 framing)
+// together with the applied command-library layer; the core
+// LUMEN-CMD-PROFILE/2 catalog codec import/export covers the
+// library only and is labelled as such. Search view, batch/
+// import results, report/expansion/render text and AI
+// proposal/preview are transient (not persisted). Lines are
+// static text: nothing is executed, expanded/rendered text is
+// preview only, credential-like text is refused at commit,
+// cue/playback/programmer are untouched, TX OFF.
+struct CmddataSavedSearch {
+    std::string text;
+    int kindIdx = -1;  // -1 any, 0 command, 1 macro, 2 preset, 3 template
+    int sortIdx = 3;   // core SortOrder (registry)
+    std::vector<std::string> tags;
+    bool favoritesOnly = false;
+    bool lockedOnly = false;
+    bool operator==(const CmddataSavedSearch&) const = default;
+};
+struct CmddataProfile {
+    std::string id{"default"};
+    std::string name{"Default"};
+    cmddata::Profile library = [] {
+        cmddata::Profile p;
+        p.name = "Default";
+        return p;
+    }();
+    cmddata::TeachFeedback teach;
+    std::map<std::string, CmddataSavedSearch> savedSearches;
+};
+// One profile->live command-library session row (identity
+// kind:name, kind profile|command|macro|preset|template;
+// profile:default is the library name+registry-order
+// singleton). role: add|update|remove|already|locked-live.
+// A locked destination entry that would change/remove is
+// locked-live (editorial integrity guard, not a running
+// command) and blocks apply atomically. stale = profile or
+// live record for this identity moved since preview (exact
+// return clears it); identities appearing/disappearing
+// outside the captured union also stale.
+struct CmddataEntry {
+    std::string kind;
+    std::string recordId;
+    std::string name;
+    std::optional<std::string> profileRecord;
+    std::optional<std::string> liveRecord;
+    bool liveLocked = false;
+    std::string role;
+    bool changed = false;
+    bool stale = false;
+};
+// Cmddata profile + profile->live session state. Library
+// edits keep S10.91 core semantics (locked entries refuse
+// edit/remove/move/rename/batch/import-replace; explicit
+// unlock reaches locked; referenced command/macro removal
+// refused); the session is the separate explicit transfer
+// into the declared inert command-library layer (pri 40 /
+// catalogOrder 40 ordering declared, never rendered, never
+// executed, programmer/cue/playback/output untouched).
+// Capture snapshots the identity diff, preview recomputes
+// it, apply atomically replaces the live library with the
+// profile library. Session NOT persisted, cleared on
+// load/import; saveShowFile refuses an unapplied changed
+// preview. Profile and live layer persist. Two undo domains,
+// cap 32 each: profile undo/redo (Teach/saved searches
+// included) and session undo/redo (apply guarded by
+// live-layer state, no-clobber). Any real profile edit/
+// import/undo invalidates an open preview (identical no-op
+// edits do not). Engine caps declared: 256 entries per kind,
+// 4096 script lines, 64 saved searches, snapshot 1 MiB
+// decoded. TX OFF.
+struct CmddataState {
+    bool captured = false;
+    bool hasPreview = false;
+    CmddataProfile profile;
+    cmddata::Profile live = [] {
+        cmddata::Profile p;
+        p.name = "Default";
+        return p;
+    }();
+    std::vector<CmddataEntry> entries;
+    std::size_t changedCount = 0, alreadyCount = 0;
+    std::size_t addCount = 0, updateCount = 0, removeCount = 0;
+    std::size_t lockedCount = 0, staleCount = 0;
+    bool canApply = false;
+    bool canUndo = false, canRedo = false;              // profile
+    bool canSessionUndo = false, canSessionRedo = false;
+    cmddata::BatchResult batch;
+    std::string batchOp;
+    cmddata::ImportResult importResult;
+    cmddata::MacroProposal proposal;
+    std::string previewText;
+    std::string reportText;
+    int reportFormat = 0;
+    std::vector<cmddata::CommandLine> expansion;
+    std::string expansionSource;
+    std::string renderName;
+    std::string renderText;
+};
+
 // Change notification. Invoked synchronously after the change; the callback
 // must NOT mutate the engine (queue to the UI thread / set a dirty flag).
 using ChangeCallback =
@@ -2518,6 +2650,116 @@ public:
     [[nodiscard]] BeatdataState beatdataState() const;
     [[nodiscard]] std::string beatdataStateJson() const;
 
+    // ---- cmddata profile + inert command-library layer ----
+    // Library edits are atomic candidate commits (see
+    // CmddataState for caps); identical edits are no-op
+    // successes. setCommand/setMacro/setPreset/setTemplate
+    // mirror the S10.91 core C API editors (metadata edit
+    // preserves tags/note/locked/favorite; locked entries
+    // refuse edit; referenced command/macro removal refused).
+    // Lines are text only: expand/render are preview only,
+    // nothing is executed, credential-like text is refused.
+    // requestOutput(true) is always refused (TX OFF).
+    // kindIdx: 0 command|1 macro|2 preset|3 template.
+    bool cmddataSetCommand(const std::string& name,
+                           const std::string& description);
+    bool cmddataRemoveCommand(const std::string& name);
+    bool cmddataSetMacro(const std::string& name,
+                         const std::string& description,
+                         const std::vector<std::string>& lines);
+    bool cmddataRemoveMacro(const std::string& name);
+    bool cmddataSetPreset(const std::string& name,
+                          const std::string& description,
+                          const std::vector<std::string>& lines);
+    bool cmddataRemovePreset(const std::string& name);
+    bool cmddataExpandPreset(const std::string& name);
+    bool cmddataSetTemplate(const std::string& name,
+                            const std::string& description,
+                            const std::string& body);
+    bool cmddataRemoveTemplate(const std::string& name);
+    bool cmddataExpandScript(const std::string& script);
+    bool cmddataRenderTemplate(const std::string& name,
+                               const std::string& valuesCsv);
+    bool cmddataSetLocked(int kindIdx, const std::string& name,
+                          bool value);
+    bool cmddataSetFavorite(int kindIdx, const std::string& name,
+                            bool value);
+    bool cmddataSetNote(int kindIdx, const std::string& name,
+                        const std::string& note);
+    bool cmddataSetTags(int kindIdx, const std::string& name,
+                        const std::vector<std::string>& tags);
+    bool cmddataMoveEntry(int kindIdx, const std::string& name,
+                          int newIndex);
+    bool cmddataRenameEntry(int kindIdx, const std::string& name,
+                            const std::string& newName);
+    bool cmddataDuplicateEntry(int kindIdx,
+                               const std::string& name,
+                               const std::string& newName);
+    bool cmddataAddPresetFromMacro(const std::string& name,
+                                   const std::string& macroName);
+    bool cmddataAddTemplateFromPreset(
+        const std::string& name, const std::string& presetName);
+    bool cmddataBatch(const std::vector<std::string>& ids,
+                      const std::string& op,
+                      const std::string& valueText, int valueInt);
+    bool cmddataReport(int format);  // 0 text|1 CSV|2 Markdown
+    // Core catalog codec import (library only; Teach/saved
+    // searches kept unless x-teach/x-search snapshot records
+    // are present, then they replace atomically).
+    bool cmddataImportProfile(const std::string& encoded);
+    bool cmddataImportData(const std::string& encoded);
+    bool cmddataImportPolicy(const std::string& encoded,
+                             int policy);
+    [[nodiscard]] std::string cmddataExportData() const;
+    // Sets the library (core profile) name, valid-name rules.
+    bool cmddataSetProfileName(const std::string& name);
+    bool cmddataRequestOutput(bool enabled);
+    [[nodiscard]] const CmddataProfile& cmddataProfile() const {
+        return cmddataProfile_;
+    }
+    [[nodiscard]] const cmddata::Profile& cmddataLive() const {
+        return cmddataLive_;
+    }
+    // Search view (core SearchQuery semantics). View only:
+    // not undoable, not persisted. kindIdx -1 = any;
+    // sortIdx 0 name asc|1 name desc|2 kind+name|3 registry|
+    // 4 favorite.
+    bool cmddataSearch(const std::string& text, int kindIdx,
+                       int sortIdx,
+                       const std::vector<std::string>& tagsAny,
+                       bool favoritesOnly, bool lockedOnly);
+    bool cmddataSaveSearch(const std::string& name);
+    bool cmddataApplySavedSearch(const std::string& name);
+    bool cmddataDeleteSavedSearch(const std::string& name);
+    // AI macro hooks (transient proposal; apply is a validated
+    // profile-domain commit only: lines never executed, never
+    // applied to the live library automatically). teach mode
+    // 0 accept|1 reject|2 edit; reject records the proposal
+    // signature (persisted).
+    bool cmddataPropose(const std::string& purpose,
+                        const std::vector<std::string>& tags,
+                        bool favorite);
+    bool cmddataPreviewProposal(const std::string& name);
+    bool cmddataApplyProposal(const std::string& name);
+    bool cmddataTeachFeedback(int mode);
+    // Profile->live session (explicit transfer to the declared
+    // inert command-library layer; programmer/cue/playback/
+    // output untouched, no line executed).
+    bool cmddataCapture();
+    bool cmddataPreview();
+    bool cmddataClearPreview();
+    bool cmddataApply();  // atomic, stale/locked-guarded
+    bool cmddataDiscard();
+    bool cmddataSessionUndo();
+    bool cmddataSessionRedo();
+    bool cmddataUndo();  // profile domain
+    bool cmddataRedo();
+    [[nodiscard]] bool cmddataCaptured() const {
+        return cmddataCaptured_;
+    }
+    [[nodiscard]] CmddataState cmddataState() const;
+    [[nodiscard]] std::string cmddataStateJson() const;
+
     // ---- cue playback (active sequence of the project) ----
     bool go();                 // advance; false if already at last cue / no cues
     bool back();               // previous cue; from first cue releases to none
@@ -2954,6 +3196,24 @@ private:
     void beatdataCopyStateFrom(const ShowEngine& other);
     void beatdataRestoreState(BeatdataProfile profile,
                               beatdata::Catalog live);
+    struct CmddataSnapshot;
+    void pushCmddataSessionUndo();
+    void restoreCmddataSnapshot(const CmddataSnapshot& snap);
+    [[nodiscard]] CmddataEntry cmddataEntryComputed(
+        const CmddataEntry& stored) const;
+    [[nodiscard]] std::vector<CmddataEntry>
+    buildCmddataEntries() const;
+    bool commitCmddataProfile(CmddataProfile candidate);
+    void clearCmddataSession();
+    // Persistence/copy/load hooks (cmddata_engine.cpp).
+    [[nodiscard]] std::string cmddataSnapshotEncode() const;
+    bool cmddataSnapshotDecode(const std::string& text,
+                               CmddataProfile& profile,
+                               cmddata::Profile& live) const;
+    void cmddataResetState();
+    void cmddataCopyStateFrom(const ShowEngine& other);
+    void cmddataRestoreState(CmddataProfile profile,
+                             cmddata::Profile live);
     struct SneakSnapshot;  // undo record (defined with the state below)
     void pushSneakUndo(
         const std::vector<std::pair<int, std::string>>& affected);
@@ -3408,6 +3668,54 @@ private:
     };
     std::vector<BeatdataSnapshot> beatdataSessionUndo_,
         beatdataSessionRedo_;
+    // Cmddata profile + live library (persisted) + session
+    // (not persisted). Live layer is inert catalog data,
+    // never rendered, no line executed.
+    CmddataProfile cmddataProfile_;
+    cmddata::Profile cmddataLive_ = [] {
+        cmddata::Profile p;
+        p.name = "Default";
+        return p;
+    }();
+    std::string cmddataSearchText_;
+    int cmddataKindIdx_ = -1;
+    int cmddataSortIdx_ = 3;
+    std::vector<std::string> cmddataSearchTags_;
+    bool cmddataFavoritesOnly_ = false;
+    bool cmddataLockedOnly_ = false;
+    cmddata::BatchResult cmddataBatch_{};
+    std::string cmddataBatchOp_;
+    bool cmddataBatchSet_ = false;
+    cmddata::ImportResult cmddataImportResult_{};
+    bool cmddataImportSet_ = false;
+    cmddata::MacroProposal cmddataProposal_{};
+    std::string cmddataPreviewText_;
+    std::string cmddataReportText_;
+    int cmddataReportFormat_ = 0;
+    std::vector<cmddata::CommandLine> cmddataExpansion_;
+    std::string cmddataExpansionSource_;
+    std::string cmddataRenderName_;
+    std::string cmddataRenderText_;
+    bool cmddataCaptured_ = false, cmddataHasPreview_ = false;
+    std::vector<CmddataEntry> cmddataEntries_;
+    std::vector<CmddataProfile> cmddataUndo_, cmddataRedo_;
+    struct CmddataSnapshot {
+        bool captured = false, hasPreview = false;
+        std::vector<CmddataEntry> entries;
+        cmddata::Profile liveRestore = [] {
+            cmddata::Profile p;
+            p.name = "Default";
+            return p;
+        }();
+        cmddata::Profile liveGuard = [] {
+            cmddata::Profile p;
+            p.name = "Default";
+            return p;
+        }();
+        bool guardLive = false;
+    };
+    std::vector<CmddataSnapshot> cmddataSessionUndo_,
+        cmddataSessionRedo_;
     std::vector<double> executorValues_;
     std::vector<char> executorPresent_;
     std::vector<int> executorSlotForShowSlot_;

@@ -233,6 +233,7 @@ void ShowEngine::bump(ChangeDomain domain) {
         case ChangeDomain::Userdata: ++versions_.userdata; break;
         case ChangeDomain::Tcdata: ++versions_.tcdata; break;
         case ChangeDomain::Beatdata: ++versions_.beatdata; break;
+        case ChangeDomain::Cmddata: ++versions_.cmddata; break;
         case ChangeDomain::None: return;
     }
     if (changeCallback_)
@@ -247,6 +248,7 @@ ShowEngine::ShowEngine()
     userdataResetState();
     tcdataResetState();
     beatdataResetState();
+    cmddataResetState();
     rebuild();
     registerAiHooks();
 }
@@ -395,6 +397,7 @@ void ShowEngine::copyStateFrom(const ShowEngine& o) {
     userdataCopyStateFrom(o);
     tcdataCopyStateFrom(o);
     beatdataCopyStateFrom(o);
+    cmddataCopyStateFrom(o);
     mlpInput_ = o.mlpInput_;
     cueFromValues_ = o.cueFromValues_;
     cueFromPresent_ = o.cueFromPresent_;
@@ -593,6 +596,10 @@ void ShowEngine::loadProject(core::Project project) {
     // proposal never carry over a load, no audio device/file
     // is read or analysed.
     beatdataResetState();
+    // Cmddata profile+live reset, then SHOWEXEC import
+    // restores them when present; session/search/history/
+    // proposal never carry over a load, no line is executed.
+    cmddataResetState();
     director_.enabled = false;
     executorRestoreError_.clear();
     executorStateLastDropped_ = 0;
@@ -860,11 +867,22 @@ std::string ShowEngine::executorStateSerialize() const {
     out += "beatdata 1\n";
     out += "beatdata-profile " +
            progdataHexEncode(beatdataSnapshotEncode()) + "\n";
+    // Cmddata profile + inert command-library, persisted
+    // (session/search/history/proposal transients are not;
+    // no line executed, no credential stored).
+    out += "cmddata 1\n";
+    out += "cmddata-profile " +
+           progdataHexEncode(cmddataSnapshotEncode()) + "\n";
     return out;
 }
 
 playback2::Status ShowEngine::executorStateDeserialize(
     const std::string& text) {
+    // Serialized codecs always end with a newline; a missing
+    // final newline means truncation mid-line, refused
+    // atomically instead of loading a valid-looking prefix.
+    if (text.empty() || text.back() != '\n')
+        return playback2::Status::fail("truncated SHOWEXEC codec");
     std::istringstream lines(text);
     std::string line;
     if (!std::getline(lines, line) || line != "LUMEN-SHOWEXEC 1")
@@ -897,9 +915,44 @@ playback2::Status ShowEngine::executorStateDeserialize(
     BeatdataProfile beatdataCandidate;
     beatdata::Catalog beatdataLiveCandidate;
     bool haveBeatdata = false, haveBeatdataProfile = false;
+    CmddataProfile cmddataCandidate;
+    cmddata::Profile cmddataLiveCandidate;
+    cmddataLiveCandidate.name = "Default";
+    bool haveCmddata = false, haveCmddataProfile = false;
     std::string fxSource;
     double fxPhase = 0.0;
     while (std::getline(lines, line)) {
+        if (line.rfind("cmddata", 0) == 0) {
+            // cmddata 1 marker + cmddata-profile <hex
+            // snapshot>; strict + atomic; only a codec with no
+            // cmddata lines at all (old format) loads the
+            // empty default. Hex cap checked before decode.
+            if (line == "cmddata 1") {
+                if (haveCmddata)
+                    return playback2::Status::fail(
+                        "duplicate cmddata marker: " + line);
+                haveCmddata = true;
+                continue;
+            }
+            if (line.rfind("cmddata-profile ", 0) == 0) {
+                if (!haveCmddata || haveCmddataProfile)
+                    return playback2::Status::fail(
+                        "bad/duplicate cmddata-profile line");
+                const std::string hex = line.substr(16);
+                std::string decoded;
+                if (hex.size() > 2 * 1024 * 1024 ||
+                    !progdataHexDecode(hex, decoded) ||
+                    !cmddataSnapshotDecode(
+                        decoded, cmddataCandidate,
+                        cmddataLiveCandidate))
+                    return playback2::Status::fail(
+                        "bad cmddata profile snapshot");
+                haveCmddataProfile = true;
+                continue;
+            }
+            return playback2::Status::fail("bad cmddata line: " +
+                                           line);
+        }
         if (line.rfind("beatdata", 0) == 0) {
             // beatdata 1 marker + beatdata-profile <hex
             // snapshot>; strict + atomic; only a codec with no
@@ -1261,6 +1314,9 @@ playback2::Status ShowEngine::executorStateDeserialize(
     if (haveBeatdata && !haveBeatdataProfile)
         return playback2::Status::fail(
             "beatdata marker without profile line");
+    if (haveCmddata && !haveCmddataProfile)
+        return playback2::Status::fail(
+            "cmddata marker without profile line");
     if (!haveGrandMaster)
         return playback2::Status::fail("missing grandmaster");
     int dropped = 0;
@@ -1445,6 +1501,14 @@ playback2::Status ShowEngine::executorStateDeserialize(
                              std::move(beatdataLiveCandidate));
     else
         beatdataResetState();
+    // Cmddata profile+live restore (old codec = empty
+    // default); session/search/history/proposal cleared,
+    // nothing executed.
+    if (haveCmddata)
+        cmddataRestoreState(std::move(cmddataCandidate),
+                            std::move(cmddataLiveCandidate));
+    else
+        cmddataResetState();
     executorStateLastDropped_ = dropped;
     grandMaster_ = std::clamp(grandMaster, 0.0, 1.0);
     blackout_ = false;  // never restore a blackout from a show file
@@ -1465,6 +1529,7 @@ playback2::Status ShowEngine::executorStateDeserialize(
     bump(ChangeDomain::Userdata);
     bump(ChangeDomain::Tcdata);
     bump(ChangeDomain::Beatdata);
+    bump(ChangeDomain::Cmddata);
     return playback2::Status::success();
 }
 
@@ -1552,6 +1617,13 @@ playback2::Status ShowEngine::saveShowFile(const std::string& path) {
             "before saving (a session in progress is never "
             "saved as a final state; profile and live catalog "
             "persist, no audio is analysed or played)");
+    if (cmddataCaptured_ && cmddataHasPreview_ &&
+        cmddataState().changedCount > 0)
+        return playback2::Status::fail(
+            "cmddata preview not applied: apply or clear "
+            "before saving (a session in progress is never "
+            "saved as a final state; profile and live library "
+            "persist, no line is executed)");
     project_.executorState = executorStateSerialize();
     const core::ProjectResult result = project_.save(path);
     if (!result.ok) return playback2::Status::fail(result.error);
@@ -8842,6 +8914,22 @@ EngineDiagnostics ShowEngine::diagnostics() const {
     d.beatdataGridCount = bdd.profile.catalog.stats().grids;
     d.beatdataHasPreview = bdd.hasPreview;
     d.beatdataCanApply = bdd.canApply;
+    const CmddataState cdd = cmddataState();
+    d.cmddataCaptured = cdd.captured;
+    d.cmddataCount = cdd.entries.size();
+    d.cmddataChangedCount = cdd.changedCount;
+    d.cmddataStaleCount = cdd.staleCount;
+    d.cmddataLockedCount = cdd.lockedCount;
+    d.cmddataCommandCount = cdd.profile.library.commands.size();
+    d.cmddataLiveCount = cdd.live.commands.size() +
+                         cdd.live.macros.size() +
+                         cdd.live.presets.size() +
+                         cdd.live.templates.size();
+    d.cmddataMacroCount = cdd.profile.library.macros.size();
+    d.cmddataPresetCount = cdd.profile.library.presets.size();
+    d.cmddataTemplateCount = cdd.profile.library.templates.size();
+    d.cmddataHasPreview = cdd.hasPreview;
+    d.cmddataCanApply = cdd.canApply;
     const SneakState sn = sneakState();
     d.sneakRunning = sneakRunning();
     d.sneakCount = sn.entries.size();
@@ -8855,8 +8943,10 @@ EngineDiagnostics ShowEngine::diagnostics() const {
 }
 std::string ShowEngine::diagnosticsJson() const {
     const EngineDiagnostics d = diagnostics();
-    std::string out = "{";
-    out += "\"frame\":" + std::to_string(d.frame);
+    // Astro v40: demoMode/physicalOutput first - diagnostics JSON outgrew
+    // the 8192-byte C API test buffer, tail fields were truncated away.
+    std::string out = "{\"demoMode\":true,\"physicalOutput\":false";
+    out += ",\"frame\":" + std::to_string(d.frame);
     out += ",\"timeSeconds\":" + num(d.timeSeconds);
     out += ",\"frameRateHz\":40";
     out += ",\"fixtures\":" + std::to_string(d.fixtureCount);
@@ -8880,7 +8970,6 @@ std::string ShowEngine::diagnosticsJson() const {
         out += "\"" + jsonEscape(director_.safetyViolations[i]) + "\"";
     }
     out += "]}";
-    out += ",\"demoMode\":true,\"physicalOutput\":false";  // Astro v39: TX OFF fields expected by tests/engine
     out += ",\"cueLevel\":" + num(cueLevel_);
     out += ",\"versions\":{\"patch\":" + std::to_string(versions_.patch);
     out += ",\"programmer\":" + std::to_string(versions_.programmer);
@@ -8905,7 +8994,8 @@ std::string ShowEngine::diagnosticsJson() const {
     out += ",\"teachdata\":" + std::to_string(versions_.teachdata);
     out += ",\"userdata\":" + std::to_string(versions_.userdata);
     out += ",\"tcdata\":" + std::to_string(versions_.tcdata);
-    out += ",\"beatdata\":" + std::to_string(versions_.beatdata) + "}";
+    out += ",\"beatdata\":" + std::to_string(versions_.beatdata);
+    out += ",\"cmddata\":" + std::to_string(versions_.cmddata) + "}";
     out += ",\"effects\":" + std::to_string(d.effectCount);
     out += ",\"programmerValues\":" + std::to_string(d.programmerValues);
     out += ",\"park\":" + parkStateJson();
@@ -8924,6 +9014,7 @@ std::string ShowEngine::diagnosticsJson() const {
     out += ",\"userdata\":" + userdataStateJson();
     out += ",\"tcdata\":" + tcdataStateJson();
     out += ",\"beatdata\":" + beatdataStateJson();
+    out += ",\"cmddata\":" + cmddataStateJson();
     out += ",\"aiSubsystems\":[";
     const auto subs = aiHooks_.subsystems();
     for (std::size_t i = 0; i < subs.size(); ++i) {
@@ -8932,7 +9023,7 @@ std::string ShowEngine::diagnosticsJson() const {
     }
     out += "],\"executors\":{\"assigned\":" + std::to_string(d.executorCount);
     out += ",\"active\":" + std::to_string(d.activeExecutorCount) + "}";
-    out += ",\"demoMode\":true,\"physicalOutput\":false}";
+    out += "}";
     return out;
 }
 std::string ShowEngine::fixtureListJson() const {
@@ -9309,7 +9400,8 @@ std::string ShowEngine::liveStateJson() const {
     out += ",\"teachdata\":" + std::to_string(versions_.teachdata);
     out += ",\"userdata\":" + std::to_string(versions_.userdata);
     out += ",\"tcdata\":" + std::to_string(versions_.tcdata);
-    out += ",\"beatdata\":" + std::to_string(versions_.beatdata) + "}";
+    out += ",\"beatdata\":" + std::to_string(versions_.beatdata);
+    out += ",\"cmddata\":" + std::to_string(versions_.cmddata) + "}";
     out += ",\"playback\":{\"cue\":" + std::to_string(pb.cueNumber);
     out += ",\"cueIndex\":" + std::to_string(pb.cueIndex);
     out += ",\"cueCount\":" + std::to_string(pb.cueCount);
@@ -9370,6 +9462,7 @@ std::string ShowEngine::liveStateJson() const {
     out += ",\"userdata\":" + userdataStateJson();
     out += ",\"tcdata\":" + tcdataStateJson();
     out += ",\"beatdata\":" + beatdataStateJson();
+    out += ",\"cmddata\":" + cmddataStateJson();
     out += ",\"fixtures\":" + fixtureListJson();
     out += ",\"programmer\":[";
     bool first = true;

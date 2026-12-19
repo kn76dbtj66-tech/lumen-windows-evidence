@@ -307,7 +307,7 @@ LumenVersions toCVersions(const lumen::engine::LiveVersions& v) {
             v.highlight, v.fxSnapshot, v.sneak, v.blind, v.alignFan,
             v.home, v.clone, v.progdata, v.attrdata, v.paldata,
             v.macrodata, v.teachdata, v.userdata, v.tcdata,
-            v.beatdata};
+            v.beatdata, v.cmddata};
 }
 void fillSlot(const lumen::engine::SlotValue& sv, LumenSlotValue* out) {
     *out = LumenSlotValue{};
@@ -4157,6 +4157,348 @@ int lumen_engine_beatdata_state_json(LumenEngine* e, char* buf,
     return writeString(e->engine.beatdataStateJson(), buf,
                        buf_len);
 }
+
+
+// Cmddata C API helpers: strict CSV mirroring the core C API;
+// lines_text is newline-separated. Records are static text
+// only: no line executed, no credential stored, TX OFF.
+std::vector<std::string> cmddataCsv(const char* csv) {
+    return teachdataCsv(csv);
+}
+std::vector<std::string> cmddataLines(const char* text) {
+    std::vector<std::string> out;
+    std::string cur;
+    for (const char* p = text ? text : ""; ; ++p) {
+        if (*p == '\n' || *p == '\0') {
+            out.push_back(cur);
+            cur.clear();
+            if (*p == '\0') break;
+        } else {
+            cur.push_back(*p);
+        }
+    }
+    return out;
+}
+int cmddataCall(LumenEngine* e, const char* what,
+                const std::function<bool(ShowEngine&)>& fn) {
+    return guard(e, [&](ShowEngine& s) {
+        const bool ok = fn(s);
+        if (!ok)
+            e->lastError = std::string("cmddata ") + what +
+                           " refused";
+        return ok ? 1 : 0;
+    });
+}
+
+int lumen_engine_cmddata_set_command(LumenEngine* e, const char* name, const char* description) {
+    if (!name || !description) return 0;
+    return cmddataCall(e, "set-command", [&](ShowEngine& s) {
+        return s.cmddataSetCommand(name, description);
+    });
+}
+int lumen_engine_cmddata_remove_command(LumenEngine* e, const char* name) {
+    if (!name) return 0;
+    return cmddataCall(e, "remove-command", [&](ShowEngine& s) {
+        return s.cmddataRemoveCommand(name);
+    });
+}
+int lumen_engine_cmddata_set_macro(LumenEngine* e, const char* name, const char* description, const char* lines_text) {
+    if (!name || !description || !lines_text) return 0;
+    return cmddataCall(e, "set-macro", [&](ShowEngine& s) {
+        return s.cmddataSetMacro(name, description, cmddataLines(lines_text));
+    });
+}
+int lumen_engine_cmddata_remove_macro(LumenEngine* e, const char* name) {
+    if (!name) return 0;
+    return cmddataCall(e, "remove-macro", [&](ShowEngine& s) {
+        return s.cmddataRemoveMacro(name);
+    });
+}
+int lumen_engine_cmddata_set_preset(LumenEngine* e, const char* name, const char* description, const char* lines_text) {
+    if (!name || !description || !lines_text) return 0;
+    return cmddataCall(e, "set-preset", [&](ShowEngine& s) {
+        return s.cmddataSetPreset(name, description, cmddataLines(lines_text));
+    });
+}
+int lumen_engine_cmddata_remove_preset(LumenEngine* e, const char* name) {
+    if (!name) return 0;
+    return cmddataCall(e, "remove-preset", [&](ShowEngine& s) {
+        return s.cmddataRemovePreset(name);
+    });
+}
+int lumen_engine_cmddata_expand_preset(LumenEngine* e, const char* name) {
+    if (!name) return 0;
+    return cmddataCall(e, "expand-preset", [&](ShowEngine& s) {
+        return s.cmddataExpandPreset(name);
+    });
+}
+int lumen_engine_cmddata_set_template(LumenEngine* e, const char* name, const char* description, const char* body) {
+    if (!name || !description || !body) return 0;
+    return cmddataCall(e, "set-template", [&](ShowEngine& s) {
+        return s.cmddataSetTemplate(name, description, body);
+    });
+}
+int lumen_engine_cmddata_remove_template(LumenEngine* e, const char* name) {
+    if (!name) return 0;
+    return cmddataCall(e, "remove-template", [&](ShowEngine& s) {
+        return s.cmddataRemoveTemplate(name);
+    });
+}
+int lumen_engine_cmddata_expand_script(LumenEngine* e, const char* script) {
+    if (!script) return 0;
+    return cmddataCall(e, "expand-script", [&](ShowEngine& s) {
+        return s.cmddataExpandScript(script);
+    });
+}
+int lumen_engine_cmddata_render_template(LumenEngine* e, const char* name, const char* values_csv) {
+    if (!name || !values_csv) return 0;
+    return cmddataCall(e, "render-template", [&](ShowEngine& s) {
+        return s.cmddataRenderTemplate(name, values_csv);
+    });
+}
+int lumen_engine_cmddata_set_locked(LumenEngine* e, int kind_idx, const char* name, int value) {
+    if (!name) return 0;
+    return cmddataCall(e, "set-locked", [&](ShowEngine& s) {
+        return s.cmddataSetLocked(kind_idx, name, value != 0);
+    });
+}
+int lumen_engine_cmddata_set_favorite(LumenEngine* e, int kind_idx, const char* name, int value) {
+    if (!name) return 0;
+    return cmddataCall(e, "set-favorite", [&](ShowEngine& s) {
+        return s.cmddataSetFavorite(kind_idx, name, value != 0);
+    });
+}
+int lumen_engine_cmddata_set_note(LumenEngine* e, int kind_idx, const char* name, const char* note) {
+    if (!name || !note) return 0;
+    return cmddataCall(e, "set-note", [&](ShowEngine& s) {
+        return s.cmddataSetNote(kind_idx, name, note);
+    });
+}
+int lumen_engine_cmddata_move_entry(LumenEngine* e, int kind_idx, const char* name, int new_index) {
+    if (!name) return 0;
+    return cmddataCall(e, "move-entry", [&](ShowEngine& s) {
+        return s.cmddataMoveEntry(kind_idx, name, new_index);
+    });
+}
+int lumen_engine_cmddata_rename_entry(LumenEngine* e, int kind_idx, const char* name, const char* new_name) {
+    if (!name || !new_name) return 0;
+    return cmddataCall(e, "rename-entry", [&](ShowEngine& s) {
+        return s.cmddataRenameEntry(kind_idx, name, new_name);
+    });
+}
+int lumen_engine_cmddata_duplicate_entry(LumenEngine* e, int kind_idx, const char* name, const char* new_name) {
+    if (!name || !new_name) return 0;
+    return cmddataCall(e, "duplicate-entry", [&](ShowEngine& s) {
+        return s.cmddataDuplicateEntry(kind_idx, name, new_name);
+    });
+}
+int lumen_engine_cmddata_add_preset_from_macro(LumenEngine* e, const char* name, const char* macro_name) {
+    if (!name || !macro_name) return 0;
+    return cmddataCall(e, "add-preset-from-macro", [&](ShowEngine& s) {
+        return s.cmddataAddPresetFromMacro(name, macro_name);
+    });
+}
+int lumen_engine_cmddata_add_template_from_preset(LumenEngine* e, const char* name, const char* preset_name) {
+    if (!name || !preset_name) return 0;
+    return cmddataCall(e, "add-template-from-preset", [&](ShowEngine& s) {
+        return s.cmddataAddTemplateFromPreset(name, preset_name);
+    });
+}
+int lumen_engine_cmddata_report(LumenEngine* e, int format_idx) {
+    return cmddataCall(e, "report", [&](ShowEngine& s) {
+        return s.cmddataReport(format_idx);
+    });
+}
+int lumen_engine_cmddata_import_profile(LumenEngine* e, const char* encoded) {
+    if (!encoded) return 0;
+    return cmddataCall(e, "import-profile", [&](ShowEngine& s) {
+        return s.cmddataImportProfile(encoded);
+    });
+}
+int lumen_engine_cmddata_import_data(LumenEngine* e, const char* encoded) {
+    if (!encoded) return 0;
+    return cmddataCall(e, "import-data", [&](ShowEngine& s) {
+        return s.cmddataImportData(encoded);
+    });
+}
+int lumen_engine_cmddata_import_policy(LumenEngine* e, const char* encoded, int policy_idx) {
+    if (!encoded) return 0;
+    return cmddataCall(e, "import-policy", [&](ShowEngine& s) {
+        return s.cmddataImportPolicy(encoded, policy_idx);
+    });
+}
+int lumen_engine_cmddata_set_profile_name(LumenEngine* e, const char* name) {
+    if (!name) return 0;
+    return cmddataCall(e, "set-profile-name", [&](ShowEngine& s) {
+        return s.cmddataSetProfileName(name);
+    });
+}
+int lumen_engine_cmddata_request_output(LumenEngine* e, int enabled) {
+    return cmddataCall(e, "request-output", [&](ShowEngine& s) {
+        return s.cmddataRequestOutput(enabled != 0);
+    });
+}
+int lumen_engine_cmddata_save_search(LumenEngine* e, const char* name) {
+    if (!name) return 0;
+    return cmddataCall(e, "save-search", [&](ShowEngine& s) {
+        return s.cmddataSaveSearch(name);
+    });
+}
+int lumen_engine_cmddata_apply_saved_search(LumenEngine* e, const char* name) {
+    if (!name) return 0;
+    return cmddataCall(e, "apply-saved-search", [&](ShowEngine& s) {
+        return s.cmddataApplySavedSearch(name);
+    });
+}
+int lumen_engine_cmddata_delete_saved_search(LumenEngine* e, const char* name) {
+    if (!name) return 0;
+    return cmddataCall(e, "delete-saved-search", [&](ShowEngine& s) {
+        return s.cmddataDeleteSavedSearch(name);
+    });
+}
+int lumen_engine_cmddata_preview_proposal(LumenEngine* e, const char* name) {
+    if (!name) return 0;
+    return cmddataCall(e, "preview-proposal", [&](ShowEngine& s) {
+        return s.cmddataPreviewProposal(name);
+    });
+}
+int lumen_engine_cmddata_apply_proposal(LumenEngine* e, const char* name) {
+    if (!name) return 0;
+    return cmddataCall(e, "apply-proposal", [&](ShowEngine& s) {
+        return s.cmddataApplyProposal(name);
+    });
+}
+int lumen_engine_cmddata_teach(LumenEngine* e, int mode) {
+    return cmddataCall(e, "teach", [&](ShowEngine& s) {
+        return s.cmddataTeachFeedback(mode);
+    });
+}
+int lumen_engine_cmddata_capture(LumenEngine* e) {
+    return cmddataCall(e, "capture", [&](ShowEngine& s) {
+        return s.cmddataCapture();
+    });
+}
+int lumen_engine_cmddata_preview(LumenEngine* e) {
+    return cmddataCall(e, "preview", [&](ShowEngine& s) {
+        return s.cmddataPreview();
+    });
+}
+int lumen_engine_cmddata_clear_preview(LumenEngine* e) {
+    return cmddataCall(e, "clear-preview", [&](ShowEngine& s) {
+        return s.cmddataClearPreview();
+    });
+}
+int lumen_engine_cmddata_apply(LumenEngine* e) {
+    return cmddataCall(e, "apply", [&](ShowEngine& s) {
+        return s.cmddataApply();
+    });
+}
+int lumen_engine_cmddata_discard(LumenEngine* e) {
+    return cmddataCall(e, "discard", [&](ShowEngine& s) {
+        return s.cmddataDiscard();
+    });
+}
+int lumen_engine_cmddata_session_undo(LumenEngine* e) {
+    return cmddataCall(e, "session-undo", [&](ShowEngine& s) {
+        return s.cmddataSessionUndo();
+    });
+}
+int lumen_engine_cmddata_session_redo(LumenEngine* e) {
+    return cmddataCall(e, "session-redo", [&](ShowEngine& s) {
+        return s.cmddataSessionRedo();
+    });
+}
+int lumen_engine_cmddata_undo(LumenEngine* e) {
+    return cmddataCall(e, "undo", [&](ShowEngine& s) {
+        return s.cmddataUndo();
+    });
+}
+int lumen_engine_cmddata_redo(LumenEngine* e) {
+    return cmddataCall(e, "redo", [&](ShowEngine& s) {
+        return s.cmddataRedo();
+    });
+}
+
+int lumen_engine_cmddata_set_tags(LumenEngine* e, int kind_idx,
+                                  const char* name,
+                                  const char* tags_csv) {
+    if (!name || !tags_csv) return 0;
+    const std::vector<std::string> tags = cmddataCsv(tags_csv);
+    return cmddataCall(e, "set-tags", [&](ShowEngine& s) {
+        return s.cmddataSetTags(kind_idx, name, tags);
+    });
+}
+int lumen_engine_cmddata_batch(LumenEngine* e, const char* op,
+                               const char* ids_csv,
+                               const char* value_text,
+                               int value_int) {
+    if (!op || !ids_csv || !value_text) return 0;
+    const std::vector<std::string> ids = cmddataCsv(ids_csv);
+    return cmddataCall(e, "batch", [&](ShowEngine& s) {
+        return s.cmddataBatch(ids, op, value_text, value_int);
+    });
+}
+int lumen_engine_cmddata_export_data(LumenEngine* e, char* buf,
+                                     int buf_len) {
+    if (!e) return -1;
+    return writeString(e->engine.cmddataExportData(), buf,
+                       buf_len);
+}
+int lumen_engine_cmddata_search(
+    LumenEngine* e, const char* text, int kind_idx,
+    int sort_idx, const char* tags_any_csv, int favorites_only,
+    int locked_only) {
+    if (!text || !tags_any_csv) return 0;
+    const std::vector<std::string> tags = cmddataCsv(tags_any_csv);
+    return cmddataCall(e, "search", [&](ShowEngine& s) {
+        return s.cmddataSearch(text, kind_idx, sort_idx, tags,
+                               favorites_only != 0,
+                               locked_only != 0);
+    });
+}
+int lumen_engine_cmddata_propose(LumenEngine* e,
+                                 const char* purpose,
+                                 const char* tags_csv,
+                                 int favorite) {
+    if (!purpose || !tags_csv) return 0;
+    const std::vector<std::string> tags = cmddataCsv(tags_csv);
+    return cmddataCall(e, "propose", [&](ShowEngine& s) {
+        return s.cmddataPropose(purpose, tags, favorite != 0);
+    });
+}
+int lumen_engine_cmddata_captured(LumenEngine* e) {
+    return e && e->engine.cmddataCaptured() ? 1 : 0;
+}
+int lumen_engine_cmddata_count(LumenEngine* e) {
+    return e ? static_cast<int>(
+                   e->engine.cmddataState().entries.size())
+             : 0;
+}
+int lumen_engine_cmddata_changed_count(LumenEngine* e) {
+    return e ? static_cast<int>(
+                   e->engine.cmddataState().changedCount)
+             : 0;
+}
+int lumen_engine_cmddata_stale_count(LumenEngine* e) {
+    return e ? static_cast<int>(
+                   e->engine.cmddataState().staleCount)
+             : 0;
+}
+int lumen_engine_cmddata_live_count(LumenEngine* e) {
+    if (!e) return 0;
+    const auto& live = e->engine.cmddataLive();
+    return static_cast<int>(live.commands.size() +
+                            live.macros.size() +
+                            live.presets.size() +
+                            live.templates.size());
+}
+int lumen_engine_cmddata_state_json(LumenEngine* e, char* buf,
+                                    int buf_len) {
+    if (!e) return -1;
+    return writeString(e->engine.cmddataStateJson(), buf,
+                       buf_len);
+}
+
 
 int lumen_engine_set_cue_level(LumenEngine* e, double v) {
     return guard(e, [&](ShowEngine& s) { s.setCueLevel(v); return 1; });
